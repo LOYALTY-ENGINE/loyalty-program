@@ -10,8 +10,8 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useAccess } from "@/hooks/useBackend";
 import { flushQueue } from "@/lib/offlineQueue";
-import { authApi } from "@/lib/api";
-import { clearSession, getAccessToken, getApiKey, getRefreshToken, hasSession } from "@/lib/session";
+import { signOut } from "@/lib/sso";
+import { getAccessToken, getApiKey, hasSession } from "@/lib/session";
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const [authenticated, setAuthenticated] = useState(false);
@@ -69,18 +69,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     setIsMobileOpen(false);
   }, [pathname]);
 
-  // La révocation côté KernelCore est tentée d'abord, mais ne conditionne pas la
-  // déconnexion : un backend injoignable ne doit pas retenir l'utilisateur dans sa session.
-  const handleLogout = async () => {
-    const refreshToken = getRefreshToken();
-    try {
-      await authApi.logout(refreshToken ?? undefined);
-    } catch {
-      // révocation best-effort
-    }
-    clearSession();
-    router.push("/");
-  };
+  // Révocation KernelCore, purge locale, puis fermeture de la session Yowyob One ID.
+  const handleLogout = () => signOut();
 
   if (!checked || !authenticated) return <div className="min-h-screen bg-background" />;
 

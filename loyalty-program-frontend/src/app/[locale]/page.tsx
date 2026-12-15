@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { LandingHeader } from "@/components/LandingHeader";
 import { LandingFooter } from "@/components/LandingFooter";
 import { Code2, Gift, Wallet, CheckCircle2, Settings, Users, Trophy } from "lucide-react";
-import { Link } from "@/i18n/routing";
+import { ssoLoginUrl } from "@/lib/sso";
 
 export default function LandingPage() {
   const t = useTranslations("Landing");
@@ -237,12 +237,12 @@ Authorization: Bearer sk_live_...
               {t("readyDesc")}
             </p>
             <div className="pt-8">
-              <Link
-                href="/login"
+              <a
+                href={ssoLoginUrl("create")}
                 className="inline-block px-10 py-4 text-lg font-bold text-primary-foreground bg-primary rounded-xl shadow-xl shadow-primary/25 hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all"
               >
                 {t("openMyAccount")}
-              </Link>
+              </a>
             </div>
           </div>
         </section>

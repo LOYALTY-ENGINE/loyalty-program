@@ -60,12 +60,10 @@ public class SecurityConfig {
                                 "/api-docs/**",
                                 "/v3/api-docs/**",
                                 "/webjars/**",
-                                "/api/v1/auth/login",
-                                "/api/v1/auth/login/mfa",
-                                "/api/v1/auth/register",
-                                // Parcours de récupération de compte : par construction sans session.
+                                // Connexion SSO Yowyob One ID : par construction sans session.
+                                "/api/v1/auth/sso/**",
+                                // Liens reçus par email : par construction sans session.
                                 // /password/change et /logout en sont exclus, ils exigent un Bearer.
-                                "/api/v1/auth/password/forgot",
                                 "/api/v1/auth/password/reset",
                                 "/api/v1/auth/email/resend",
                                 "/api/v1/auth/email/confirm",

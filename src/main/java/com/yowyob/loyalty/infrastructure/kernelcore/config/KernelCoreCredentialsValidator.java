@@ -73,14 +73,12 @@ public class KernelCoreCredentialsValidator implements InitializingBean {
         // Ces deux-là dégradent une fonctionnalité sans empêcher l'application de servir :
         // les signaler suffit, les transformer en échec de démarrage bloquerait un
         // déploiement par ailleurs sain.
-        if (isBlank(properties.getTenantId())) {
-            log.warn("KERNEL_TENANT_ID non configuré : chaque connexion passera par "
-                    + "/api/auth/discover-contexts pour retrouver le tenant plateforme (un aller-retour "
-                    + "supplémentaire, et un échec si le compte a accès à plusieurs contextes).");
+        if (!properties.getSso().isConfigured()) {
+            log.warn("SSO Yowyob One ID non configuré (YOWAUTH_URL / YOWAUTH_REDIRECT_URI) : personne ne "
+                    + "peut se connecter au portail, seul l'accès par clé API reste ouvert.");
         }
-        if (isBlank(properties.getOrganizationCode())) {
-            log.warn("KERNEL_ORGANIZATION_CODE non configuré : l'inscription publique est refusée "
-                    + "(« organisation cible non configurée »). Le reste du portail fonctionne.");
+        if (isBlank(properties.getTenantId())) {
+            log.warn("KERNEL_TENANT_ID non configuré : les ordres de paiement partent sans X-Tenant-Id.");
         }
 
         if (properties.getPayments().isEnabled() && isBlank(properties.getPayments().getCallbackSecret())) {
@@ -89,9 +87,12 @@ public class KernelCoreCredentialsValidator implements InitializingBean {
                     + "Kernel Core.");
         }
 
-        log.info("Kernel Core : {} avec le client « {} » (clé {}), tenant plateforme {}",
+        log.info("Kernel Core : {} avec le client « {} » (clé {}), tenant plateforme {}, SSO {}",
                 properties.getBaseUrl(), clientId, mask(clientSecret),
-                isBlank(properties.getTenantId()) ? "découvert à la connexion" : properties.getTenantId());
+                isBlank(properties.getTenantId()) ? "non fixé" : properties.getTenantId(),
+                properties.getSso().isConfigured()
+                        ? properties.getSso().getPortalUrl() + " → " + properties.getSso().getRedirectUri()
+                        : "inactif");
     }
 
     /** Empreinte suffisante pour vérifier *quelle* clé est chargée, sans la divulguer dans les logs. */
