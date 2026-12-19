@@ -28,13 +28,15 @@ public class CampaignRepositoryAdapter implements CampaignRepository {
         this.template = template;
     }
 
-    // Client-generated UUID id + no Persistable => save() always issues UPDATE. Decide
-    // insert vs update explicitly (see RuleRepositoryAdapter for the full explanation).
     @Override
     public Mono<Campaign> save(Campaign campaign) {
         CampaignEntity entity = mapper.toEntity(campaign);
-        return r2dbcRepo.existsById(entity.getId())
-                .flatMap(exists -> exists ? r2dbcRepo.save(entity) : template.insert(entity))
+        return r2dbcRepo.findById(entity.getId())
+                .flatMap(existing -> {
+                    entity.setVersion(existing.getVersion());
+                    return template.update(entity);
+                })
+                .switchIfEmpty(Mono.defer(() -> template.insert(entity)))
                 .map(mapper::toDomain);
     }
 
@@ -49,8 +51,24 @@ public class CampaignRepositoryAdapter implements CampaignRepository {
     }
 
     @Override
+    public Flux<Campaign> findAllByScope(TenantId tenantId, String scopeType, String scopeId) {
+        String normalizedType = (scopeType == null || scopeType.isBlank()) ? "TENANT" : scopeType.trim().toUpperCase();
+        String normalizedId = (scopeId == null || scopeId.isBlank() || "TENANT".equals(normalizedType)) ? null : scopeId.trim();
+        return r2dbcRepo.findAllByTenantIdAndScope(tenantId.value(), normalizedType, normalizedId)
+                .map(mapper::toDomain);
+    }
+
+    @Override
     public Flux<Campaign> findByStatus(TenantId tenantId, CampaignStatus status) {
         return r2dbcRepo.findAllByTenantIdAndStatus(tenantId.value(), status.name()).map(mapper::toDomain);
+    }
+
+    @Override
+    public Flux<Campaign> findByStatusAndScope(TenantId tenantId, CampaignStatus status, String scopeType, String scopeId) {
+        String normalizedType = (scopeType == null || scopeType.isBlank()) ? "TENANT" : scopeType.trim().toUpperCase();
+        String normalizedId = (scopeId == null || scopeId.isBlank() || "TENANT".equals(normalizedType)) ? null : scopeId.trim();
+        return r2dbcRepo.findAllByTenantIdAndStatusAndScope(tenantId.value(), status.name(), normalizedType, normalizedId)
+                .map(mapper::toDomain);
     }
 
     @Override

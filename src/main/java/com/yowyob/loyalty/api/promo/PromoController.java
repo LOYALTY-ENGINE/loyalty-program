@@ -2,6 +2,7 @@ package com.yowyob.loyalty.api.promo;
 
 import com.yowyob.loyalty.api.promo.dto.request.ApplyPromoCodeRequest;
 import com.yowyob.loyalty.api.promo.dto.request.CreatePromoCampaignRequest;
+import com.yowyob.loyalty.api.promo.dto.request.PromoScopeRequest;
 import com.yowyob.loyalty.api.promo.dto.request.ValidatePromoCodeRequest;
 import com.yowyob.loyalty.api.promo.dto.response.PromoApplicationResponse;
 import com.yowyob.loyalty.api.promo.dto.response.PromoCampaignResponse;
@@ -10,6 +11,7 @@ import com.yowyob.loyalty.application.promo.handler.ApplyPromoCodeHandler;
 import com.yowyob.loyalty.application.promo.handler.CreatePromoCampaignHandler;
 import com.yowyob.loyalty.application.promo.handler.GetPromoCampaignHandler;
 import com.yowyob.loyalty.application.promo.handler.ValidatePromoCodeHandler;
+import com.yowyob.loyalty.domain.promo.model.PromoScope;
 import com.yowyob.loyalty.domain.shared.model.UserId;
 import com.yowyob.loyalty.shared.multitenancy.TenantContextHolder;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -42,6 +45,13 @@ public class PromoController {
         this.getHandler = getHandler;
     }
 
+    private static List<PromoScope> toDomainScopes(List<PromoScopeRequest> scopes) {
+        if (scopes == null || scopes.isEmpty()) {
+            return List.of(PromoScope.tenant());
+        }
+        return scopes.stream().map(PromoScopeRequest::toDomain).toList();
+    }
+
     // ── Admin endpoints ──────────────────────────────────────────────────────
 
     @PostMapping("/admin/campaigns")
@@ -52,14 +62,19 @@ public class PromoController {
                         tenantId, request.code(), request.name(),
                         request.discountType(), request.discountValue(),
                         request.minOrderAmount(), request.maxUses(), request.perMemberLimit(),
-                        request.startDate(), request.endDate()))
+                        request.startDate(), request.endDate(),
+                        request.scopeType(), request.scopeId()))
                 .map(PromoCampaignResponse::from);
     }
 
     @GetMapping("/admin/campaigns")
-    public Flux<PromoCampaignResponse> listAll() {
+    public Flux<PromoCampaignResponse> listAll(
+            @RequestParam(required = false) String scopeType,
+            @RequestParam(required = false) String scopeId) {
         return TenantContextHolder.getTenantId()
-                .flatMapMany(getHandler::listAll)
+                .flatMapMany(tenantId -> (scopeType != null && !scopeType.isBlank())
+                        ? getHandler.listAllByScope(tenantId, PromoScope.of(scopeType, scopeId))
+                        : getHandler.listAll(tenantId))
                 .map(PromoCampaignResponse::from);
     }
 
@@ -94,27 +109,44 @@ public class PromoController {
     // ── Member endpoints ─────────────────────────────────────────────────────
 
     @GetMapping("/campaigns")
-    public Flux<PromoCampaignResponse> listActiveCampaigns() {
+    public Flux<PromoCampaignResponse> listActiveCampaigns(
+            @RequestParam(required = false) String scopeType,
+            @RequestParam(required = false) String scopeId) {
         return TenantContextHolder.getTenantId()
-                .flatMapMany(getHandler::listActive)
+                .flatMapMany(tenantId -> (scopeType != null && !scopeType.isBlank())
+                        ? getHandler.listActiveByScope(tenantId, PromoScope.of(scopeType, scopeId))
+                        : getHandler.listActive(tenantId))
                 .map(PromoCampaignResponse::from);
     }
 
     @GetMapping("/campaigns/{code}")
-    public Mono<PromoCampaignResponse> getByCode(@PathVariable String code) {
+    public Mono<PromoCampaignResponse> getByCode(
+            @PathVariable String code,
+            @RequestParam(required = false) String scopeType,
+            @RequestParam(required = false) String scopeId) {
         return TenantContextHolder.getTenantId()
-                .flatMap(tenantId -> getHandler.getByCode(tenantId, code))
+                .flatMap(tenantId -> (scopeType != null && !scopeType.isBlank())
+                        ? getHandler.getByCodeAndScope(tenantId, code, PromoScope.of(scopeType, scopeId))
+                        : getHandler.getByCode(tenantId, code))
                 .map(PromoCampaignResponse::from);
+    }
+
+    private static Mono<UserId> resolveMemberId(UUID requestMemberId) {
+        if (requestMemberId != null) {
+            return Mono.just(UserId.of(requestMemberId));
+        }
+        return ReactiveSecurityContextHolder.getContext()
+                .map(ctx -> UserId.of(ctx.getAuthentication().getName()));
     }
 
     @PostMapping("/validate")
     public Mono<PromoValidationResponse> validate(@Valid @RequestBody ValidatePromoCodeRequest request) {
         return Mono.zip(
                 TenantContextHolder.getTenantId(),
-                ReactiveSecurityContextHolder.getContext()
-                        .map(ctx -> UserId.of(ctx.getAuthentication().getName()))
+                resolveMemberId(request.memberId())
         ).flatMap(tuple -> validateHandler.handle(
-                tuple.getT1(), request.code(), tuple.getT2(), request.orderAmount()))
+                tuple.getT1(), request.code(), tuple.getT2(), request.orderAmount(),
+                toDomainScopes(request.scopes())))
         .map(PromoValidationResponse::from);
     }
 
@@ -123,11 +155,11 @@ public class PromoController {
     public Mono<PromoApplicationResponse> apply(@Valid @RequestBody ApplyPromoCodeRequest request) {
         return Mono.zip(
                 TenantContextHolder.getTenantId(),
-                ReactiveSecurityContextHolder.getContext()
-                        .map(ctx -> UserId.of(ctx.getAuthentication().getName()))
+                resolveMemberId(request.memberId())
         ).flatMap(tuple -> applyHandler.handle(
                 tuple.getT1(), request.code(), tuple.getT2(),
-                request.orderId(), request.orderAmount()))
+                request.orderId(), request.orderAmount(),
+                toDomainScopes(request.scopes())))
         .map(PromoApplicationResponse::from);
     }
 }

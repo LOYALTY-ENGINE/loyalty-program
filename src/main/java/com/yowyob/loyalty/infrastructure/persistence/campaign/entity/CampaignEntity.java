@@ -22,6 +22,8 @@ public class CampaignEntity {
     private long bonusPoints;
     private Instant startDate;
     private Instant endDate;
+    private String scopeType;
+    private String scopeId;
     private String status;
     private Instant createdAt;
     private Instant updatedAt;
@@ -48,6 +50,10 @@ public class CampaignEntity {
     public void setStartDate(Instant startDate) { this.startDate = startDate; }
     public Instant getEndDate() { return endDate; }
     public void setEndDate(Instant endDate) { this.endDate = endDate; }
+    public String getScopeType() { return scopeType; }
+    public void setScopeType(String scopeType) { this.scopeType = scopeType; }
+    public String getScopeId() { return scopeId; }
+    public void setScopeId(String scopeId) { this.scopeId = scopeId; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public Instant getCreatedAt() { return createdAt; }

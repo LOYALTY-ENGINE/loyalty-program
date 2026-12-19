@@ -11,6 +11,7 @@ import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public class PromoDomainService implements
@@ -36,24 +37,26 @@ public class PromoDomainService implements
     public Mono<PromoCampaign> createCampaign(TenantId tenantId, String code, String name,
                                                PromoDiscountType discountType, BigDecimal discountValue,
                                                BigDecimal minOrderAmount, int maxUses, int perMemberLimit,
-                                               Instant startDate, Instant endDate) {
+                                               Instant startDate, Instant endDate,
+                                               String scopeType, String scopeId) {
         PromoCampaign campaign = PromoCampaign.create(UUID.randomUUID(), tenantId, code, name,
-                discountType, discountValue, minOrderAmount, maxUses, perMemberLimit, startDate, endDate);
+                discountType, discountValue, minOrderAmount, maxUses, perMemberLimit,
+                startDate, endDate, scopeType, scopeId);
         return campaignRepository.save(campaign);
     }
 
     @Override
-    public Mono<PromoValidationResult> validate(TenantId tenantId, String code, UserId memberId, BigDecimal orderAmount) {
-        return campaignRepository.findByCode(tenantId, code)
-                .switchIfEmpty(Mono.error(new PromoCampaignNotFoundException(code)))
+    public Mono<PromoValidationResult> validate(TenantId tenantId, String code, UserId memberId,
+                                                BigDecimal orderAmount, List<PromoScope> scopes) {
+        return resolveCampaign(tenantId, code, scopes)
                 .flatMap(campaign -> checkEligibility(campaign, code, memberId, orderAmount)
                         .thenReturn(PromoValidationResult.valid(campaign, orderAmount)));
     }
 
     @Override
-    public Mono<PromoUsage> apply(TenantId tenantId, String code, UserId memberId, String orderId, BigDecimal orderAmount) {
-        return campaignRepository.findByCode(tenantId, code)
-                .switchIfEmpty(Mono.error(new PromoCampaignNotFoundException(code)))
+    public Mono<PromoUsage> apply(TenantId tenantId, String code, UserId memberId,
+                                  String orderId, BigDecimal orderAmount, List<PromoScope> scopes) {
+        return resolveCampaign(tenantId, code, scopes)
                 .flatMap(campaign -> usageRepository.existsByOrderId(tenantId, campaign.id(), orderId)
                         .flatMap(alreadyApplied -> {
                             if (alreadyApplied) {
@@ -68,6 +71,14 @@ public class PromoDomainService implements
                                         return usageRepository.save(usage);
                                     });
                         }));
+    }
+
+    private Mono<PromoCampaign> resolveCampaign(TenantId tenantId, String code, List<PromoScope> scopes) {
+        List<PromoScope> effectiveScopes = (scopes == null || scopes.isEmpty())
+                ? List.of(PromoScope.tenant())
+                : scopes;
+        return campaignRepository.findByCodeInScopes(tenantId, code, effectiveScopes)
+                .switchIfEmpty(Mono.error(new PromoCampaignNotFoundException(code)));
     }
 
     private Mono<Void> checkEligibility(PromoCampaign campaign, String code, UserId memberId, BigDecimal orderAmount) {
@@ -114,13 +125,29 @@ public class PromoDomainService implements
     }
 
     @Override
+    public Mono<PromoCampaign> getByCodeAndScope(TenantId tenantId, String code, PromoScope scope) {
+        return campaignRepository.findByCodeAndScope(tenantId, code, scope)
+                .switchIfEmpty(Mono.error(new PromoCampaignNotFoundException(code)));
+    }
+
+    @Override
     public Flux<PromoCampaign> listAll(TenantId tenantId) {
         return campaignRepository.findAll(tenantId);
     }
 
     @Override
+    public Flux<PromoCampaign> listAllByScope(TenantId tenantId, PromoScope scope) {
+        return campaignRepository.findAllByScope(tenantId, scope);
+    }
+
+    @Override
     public Flux<PromoCampaign> listActive(TenantId tenantId) {
         return campaignRepository.findActive(tenantId);
+    }
+
+    @Override
+    public Flux<PromoCampaign> listActiveByScope(TenantId tenantId, PromoScope scope) {
+        return campaignRepository.findActiveByScope(tenantId, scope);
     }
 
     @Override

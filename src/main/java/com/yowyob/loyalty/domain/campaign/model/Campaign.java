@@ -19,6 +19,8 @@ public class Campaign {
     private final long bonusPoints;
     private final Instant startDate;
     private final Instant endDate;
+    private final String scopeType;
+    private final String scopeId;
     private CampaignStatus status;
     private final Instant createdAt;
     private Instant updatedAt;
@@ -26,8 +28,8 @@ public class Campaign {
     private Campaign(UUID id, TenantId tenantId, String name, String description,
                      CampaignType campaignType, String targetEventType,
                      BigDecimal bonusMultiplier, long bonusPoints,
-                     Instant startDate, Instant endDate, CampaignStatus status,
-                     Instant createdAt, Instant updatedAt) {
+                     Instant startDate, Instant endDate, String scopeType, String scopeId,
+                     CampaignStatus status, Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.tenantId = tenantId;
         this.name = name;
@@ -38,6 +40,10 @@ public class Campaign {
         this.bonusPoints = bonusPoints;
         this.startDate = startDate;
         this.endDate = endDate;
+        String normalizedType = (scopeType == null || scopeType.isBlank()) ? "TENANT" : scopeType.trim().toUpperCase();
+        String normalizedId = (scopeId == null || scopeId.isBlank() || "TENANT".equals(normalizedType)) ? null : scopeId.trim();
+        this.scopeType = normalizedType;
+        this.scopeId = normalizedId;
         this.status = status;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -47,6 +53,15 @@ public class Campaign {
                                    CampaignType campaignType, String targetEventType,
                                    BigDecimal bonusMultiplier, long bonusPoints,
                                    Instant startDate, Instant endDate) {
+        return create(id, tenantId, name, description, campaignType, targetEventType,
+                bonusMultiplier, bonusPoints, startDate, endDate, "TENANT", null);
+    }
+
+    public static Campaign create(UUID id, TenantId tenantId, String name, String description,
+                                   CampaignType campaignType, String targetEventType,
+                                   BigDecimal bonusMultiplier, long bonusPoints,
+                                   Instant startDate, Instant endDate,
+                                   String scopeType, String scopeId) {
         if (name == null || name.isBlank())
             throw new CampaignDomainException("Le nom de la campagne est obligatoire");
         if (startDate == null)
@@ -61,7 +76,7 @@ public class Campaign {
         Instant now = Instant.now();
         return new Campaign(id, tenantId, name, description, campaignType, targetEventType,
                 bonusMultiplier != null ? bonusMultiplier : BigDecimal.ONE,
-                bonusPoints, startDate, endDate, CampaignStatus.DRAFT, now, now);
+                bonusPoints, startDate, endDate, scopeType, scopeId, CampaignStatus.DRAFT, now, now);
     }
 
     public static Campaign reconstruct(UUID id, TenantId tenantId, String name, String description,
@@ -69,8 +84,18 @@ public class Campaign {
                                         BigDecimal bonusMultiplier, long bonusPoints,
                                         Instant startDate, Instant endDate, CampaignStatus status,
                                         Instant createdAt, Instant updatedAt) {
+        return reconstruct(id, tenantId, name, description, campaignType, targetEventType,
+                bonusMultiplier, bonusPoints, startDate, endDate, "TENANT", null, status, createdAt, updatedAt);
+    }
+
+    public static Campaign reconstruct(UUID id, TenantId tenantId, String name, String description,
+                                        CampaignType campaignType, String targetEventType,
+                                        BigDecimal bonusMultiplier, long bonusPoints,
+                                        Instant startDate, Instant endDate,
+                                        String scopeType, String scopeId, CampaignStatus status,
+                                        Instant createdAt, Instant updatedAt) {
         return new Campaign(id, tenantId, name, description, campaignType, targetEventType,
-                bonusMultiplier, bonusPoints, startDate, endDate, status, createdAt, updatedAt);
+                bonusMultiplier, bonusPoints, startDate, endDate, scopeType, scopeId, status, createdAt, updatedAt);
     }
 
     public Campaign activate() {
@@ -136,6 +161,8 @@ public class Campaign {
     public long bonusPoints() { return bonusPoints; }
     public Instant startDate() { return startDate; }
     public Instant endDate() { return endDate; }
+    public String scopeType() { return scopeType; }
+    public String scopeId() { return scopeId; }
     public CampaignStatus status() { return status; }
     public Instant createdAt() { return createdAt; }
     public Instant updatedAt() { return updatedAt; }

@@ -3,6 +3,7 @@ package com.yowyob.loyalty.domain.promo;
 import com.yowyob.loyalty.domain.promo.exception.*;
 import com.yowyob.loyalty.domain.promo.model.PromoCampaign;
 import com.yowyob.loyalty.domain.promo.model.PromoDiscountType;
+import com.yowyob.loyalty.domain.promo.model.PromoScope;
 import com.yowyob.loyalty.domain.promo.model.PromoUsage;
 import com.yowyob.loyalty.domain.promo.port.out.PromoCampaignRepository;
 import com.yowyob.loyalty.domain.promo.port.out.PromoUsageCounterPort;
@@ -20,7 +21,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -50,10 +53,32 @@ class PromoDomainServiceTest {
             public Mono<PromoCampaign> save(PromoCampaign c) { campaigns.put(c.id(), c); return Mono.just(c); }
             public Mono<PromoCampaign> findById(TenantId t, UUID id) { return Mono.justOrEmpty(campaigns.get(id)); }
             public Mono<PromoCampaign> findByCode(TenantId t, String code) {
-                return Flux.fromIterable(campaigns.values()).filter(c -> c.code().equals(code)).next();
+                return findByCodeAndScope(t, code, PromoScope.tenant());
+            }
+            public Mono<PromoCampaign> findByCodeAndScope(TenantId t, String code, PromoScope scope) {
+                PromoScope normalized = scope != null ? PromoScope.of(scope.type(), scope.id()) : PromoScope.tenant();
+                return Flux.fromIterable(campaigns.values())
+                        .filter(c -> c.code().equals(code)
+                                && normalized.type().equals(c.scopeType())
+                                && Objects.equals(normalized.id(), c.scopeId()))
+                        .next();
+            }
+            public Mono<PromoCampaign> findByCodeInScopes(TenantId t, String code, List<PromoScope> scopes) {
+                if (scopes == null || scopes.isEmpty()) return findByCode(t, code);
+                return Flux.fromIterable(scopes)
+                        .concatMap(s -> findByCodeAndScope(t, code, s))
+                        .next();
             }
             public Flux<PromoCampaign> findAll(TenantId t) { return Flux.fromIterable(campaigns.values()); }
+            public Flux<PromoCampaign> findAllByScope(TenantId t, PromoScope scope) {
+                PromoScope normalized = scope != null ? PromoScope.of(scope.type(), scope.id()) : PromoScope.tenant();
+                return Flux.fromIterable(campaigns.values())
+                        .filter(c -> normalized.type().equals(c.scopeType()) && Objects.equals(normalized.id(), c.scopeId()));
+            }
             public Flux<PromoCampaign> findActive(TenantId t) { return Flux.fromIterable(campaigns.values()).filter(PromoCampaign::isActive); }
+            public Flux<PromoCampaign> findActiveByScope(TenantId t, PromoScope scope) {
+                return findAllByScope(t, scope).filter(PromoCampaign::isActive);
+            }
             public Mono<Void> deleteById(TenantId t, UUID id) { campaigns.remove(id); return Mono.empty(); }
         };
         PromoUsageRepository usageRepository = new PromoUsageRepository() {
@@ -216,5 +241,39 @@ class PromoDomainServiceTest {
 
         assertEquals(0L, globalCount.get());
         assertEquals(null, campaigns.get(campaign.id()));
+    }
+
+    @Test
+    void validate_withScopes_resolvesMostSpecificFirstAndIsolatesOtherEvents() {
+        PromoCampaign orgPromo = PromoCampaign.create(UUID.randomUUID(), tenantId, "EARLY", "Org Early",
+                PromoDiscountType.FIXED_AMOUNT, new BigDecimal("10"), BigDecimal.ZERO, 0, 0,
+                Instant.now().minusSeconds(60), null, "ORGANIZER", "org_1").activate();
+        PromoCampaign eventPromo = PromoCampaign.create(UUID.randomUUID(), tenantId, "EARLY", "Event Early",
+                PromoDiscountType.FIXED_AMOUNT, new BigDecimal("25"), BigDecimal.ZERO, 0, 0,
+                Instant.now().minusSeconds(60), null, "EVENT", "evt_1").activate();
+        PromoCampaign otherEventPromo = PromoCampaign.create(UUID.randomUUID(), tenantId, "VIPONLY", "Other Event VIP",
+                PromoDiscountType.FIXED_AMOUNT, new BigDecimal("50"), BigDecimal.ZERO, 0, 0,
+                Instant.now().minusSeconds(60), null, "EVENT", "evt_999").activate();
+        campaigns.put(orgPromo.id(), orgPromo);
+        campaigns.put(eventPromo.id(), eventPromo);
+        campaigns.put(otherEventPromo.id(), otherEventPromo);
+
+        // evt_1 matches EVENT:evt_1 (25) over ORGANIZER:org_1 (10)
+        StepVerifier.create(service.validate(tenantId, "EARLY", memberId, new BigDecimal("100"),
+                        List.of(PromoScope.of("EVENT", "evt_1"), PromoScope.of("ORGANIZER", "org_1"), PromoScope.tenant())))
+                .assertNext(res -> assertEquals(0, new BigDecimal("25").compareTo(res.calculatedDiscount())))
+                .verifyComplete();
+
+        // evt_2 falls back to ORGANIZER:org_1 (10)
+        StepVerifier.create(service.validate(tenantId, "EARLY", memberId, new BigDecimal("100"),
+                        List.of(PromoScope.of("EVENT", "evt_2"), PromoScope.of("ORGANIZER", "org_1"), PromoScope.tenant())))
+                .assertNext(res -> assertEquals(0, new BigDecimal("10").compareTo(res.calculatedDiscount())))
+                .verifyComplete();
+
+        // evt_1 cannot use evt_999's promo code
+        StepVerifier.create(service.validate(tenantId, "VIPONLY", memberId, new BigDecimal("100"),
+                        List.of(PromoScope.of("EVENT", "evt_1"), PromoScope.of("ORGANIZER", "org_1"), PromoScope.tenant())))
+                .expectError(PromoCampaignNotFoundException.class)
+                .verify();
     }
 }

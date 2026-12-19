@@ -18,6 +18,8 @@ public record CampaignResponse(
         long bonusPoints,
         Instant startDate,
         Instant endDate,
+        String scopeType,
+        String scopeId,
         CampaignStatus status,
         Instant createdAt
 ) {
@@ -25,7 +27,8 @@ public record CampaignResponse(
         return new CampaignResponse(
                 c.id(), c.name(), c.description(), c.campaignType(),
                 c.targetEventType(), c.bonusMultiplier(), c.bonusPoints(),
-                c.startDate(), c.endDate(), c.status(), c.createdAt()
+                c.startDate(), c.endDate(), c.scopeType(), c.scopeId(),
+                c.status(), c.createdAt()
         );
     }
 }

@@ -15,5 +15,7 @@ public record CreateCampaignRequest(
         BigDecimal bonusMultiplier,
         long bonusPoints,
         @NotNull Instant startDate,
-        Instant endDate
+        Instant endDate,
+        String scopeType,
+        String scopeId
 ) {}

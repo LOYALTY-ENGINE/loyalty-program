@@ -13,7 +13,11 @@ public interface CampaignR2dbcRepository extends R2dbcRepository<CampaignEntity,
 
     Mono<CampaignEntity> findByIdAndTenantId(UUID id, UUID tenantId);
     Flux<CampaignEntity> findAllByTenantId(UUID tenantId);
+    @Query("SELECT * FROM campaigns WHERE tenant_id = :tenantId AND scope_type = :scopeType AND COALESCE(scope_id, '') = COALESCE(:scopeId, '')")
+    Flux<CampaignEntity> findAllByTenantIdAndScope(UUID tenantId, String scopeType, String scopeId);
     Flux<CampaignEntity> findAllByTenantIdAndStatus(UUID tenantId, String status);
+    @Query("SELECT * FROM campaigns WHERE tenant_id = :tenantId AND status = :status AND scope_type = :scopeType AND COALESCE(scope_id, '') = COALESCE(:scopeId, '')")
+    Flux<CampaignEntity> findAllByTenantIdAndStatusAndScope(UUID tenantId, String status, String scopeType, String scopeId);
 
     @Query("SELECT * FROM campaigns WHERE status = 'DRAFT' AND start_date <= :now AND (end_date IS NULL OR end_date > :now)")
     Flux<CampaignEntity> findDueForActivation(Instant now);

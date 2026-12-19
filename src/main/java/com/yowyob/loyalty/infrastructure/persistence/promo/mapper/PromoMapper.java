@@ -25,6 +25,8 @@ public class PromoMapper {
         e.setPerMemberLimit(domain.perMemberLimit());
         e.setStartDate(domain.startDate());
         e.setEndDate(domain.endDate());
+        e.setScopeType(domain.scopeType());
+        e.setScopeId(domain.scopeId());
         e.setActive(domain.isActive());
         e.setCreatedAt(domain.createdAt());
         e.setUpdatedAt(domain.updatedAt());
@@ -44,6 +46,8 @@ public class PromoMapper {
                 e.getPerMemberLimit(),
                 e.getStartDate(),
                 e.getEndDate(),
+                e.getScopeType(),
+                e.getScopeId(),
                 e.isActive(),
                 e.getCreatedAt(),
                 e.getUpdatedAt()

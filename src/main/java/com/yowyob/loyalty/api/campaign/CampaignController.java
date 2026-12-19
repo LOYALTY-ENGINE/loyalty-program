@@ -40,21 +40,30 @@ public class CampaignController {
                         tenantId, request.name(), request.description(),
                         request.campaignType(), request.targetEventType(),
                         request.bonusMultiplier(), request.bonusPoints(),
-                        request.startDate(), request.endDate()))
+                        request.startDate(), request.endDate(),
+                        request.scopeType(), request.scopeId()))
                 .map(CampaignResponse::from);
     }
 
     @GetMapping
-    public Flux<CampaignResponse> listAll() {
+    public Flux<CampaignResponse> listAll(
+            @RequestParam(required = false) String scopeType,
+            @RequestParam(required = false) String scopeId) {
         return TenantContextHolder.getTenantId()
-                .flatMapMany(getUseCase::listAll)
+                .flatMapMany(tenantId -> (scopeType != null && !scopeType.isBlank())
+                        ? getUseCase.listAllByScope(tenantId, scopeType, scopeId)
+                        : getUseCase.listAll(tenantId))
                 .map(CampaignResponse::from);
     }
 
     @GetMapping("/active")
-    public Flux<CampaignResponse> listActive() {
+    public Flux<CampaignResponse> listActive(
+            @RequestParam(required = false) String scopeType,
+            @RequestParam(required = false) String scopeId) {
         return TenantContextHolder.getTenantId()
-                .flatMapMany(getUseCase::listActive)
+                .flatMapMany(tenantId -> (scopeType != null && !scopeType.isBlank())
+                        ? getUseCase.listActiveByScope(tenantId, scopeType, scopeId)
+                        : getUseCase.listActive(tenantId))
                 .map(CampaignResponse::from);
     }
 

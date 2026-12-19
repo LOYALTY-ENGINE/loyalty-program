@@ -26,4 +26,13 @@ public class CreatePromoCampaignHandler {
         return useCase.createCampaign(tenantId, code, name, discountType, discountValue,
                 minOrderAmount, maxUses, perMemberLimit, startDate, endDate);
     }
+
+    public Mono<PromoCampaign> handle(TenantId tenantId, String code, String name,
+                                       PromoDiscountType discountType, BigDecimal discountValue,
+                                       BigDecimal minOrderAmount, int maxUses, int perMemberLimit,
+                                       Instant startDate, Instant endDate,
+                                       String scopeType, String scopeId) {
+        return useCase.createCampaign(tenantId, code, name, discountType, discountValue,
+                minOrderAmount, maxUses, perMemberLimit, startDate, endDate, scopeType, scopeId);
+    }
 }

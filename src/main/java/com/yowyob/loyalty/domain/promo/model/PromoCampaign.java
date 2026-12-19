@@ -20,6 +20,8 @@ public class PromoCampaign {
     private final int perMemberLimit;
     private final Instant startDate;
     private final Instant endDate;
+    private final String scopeType;
+    private final String scopeId;
     private boolean active;
     private final Instant createdAt;
     private Instant updatedAt;
@@ -27,8 +29,8 @@ public class PromoCampaign {
     private PromoCampaign(UUID id, TenantId tenantId, String code, String name,
                           PromoDiscountType discountType, BigDecimal discountValue,
                           BigDecimal minOrderAmount, int maxUses, int perMemberLimit,
-                          Instant startDate, Instant endDate, boolean active,
-                          Instant createdAt, Instant updatedAt) {
+                          Instant startDate, Instant endDate, String scopeType, String scopeId,
+                          boolean active, Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.tenantId = tenantId;
         this.code = code;
@@ -40,6 +42,9 @@ public class PromoCampaign {
         this.perMemberLimit = perMemberLimit;
         this.startDate = startDate;
         this.endDate = endDate;
+        PromoScope scope = PromoScope.of(scopeType, scopeId);
+        this.scopeType = scope.type();
+        this.scopeId = scope.id();
         this.active = active;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -49,6 +54,15 @@ public class PromoCampaign {
                                        PromoDiscountType discountType, BigDecimal discountValue,
                                        BigDecimal minOrderAmount, int maxUses, int perMemberLimit,
                                        Instant startDate, Instant endDate) {
+        return create(id, tenantId, code, name, discountType, discountValue, minOrderAmount,
+                maxUses, perMemberLimit, startDate, endDate, PromoScope.TENANT_TYPE, null);
+    }
+
+    public static PromoCampaign create(UUID id, TenantId tenantId, String code, String name,
+                                       PromoDiscountType discountType, BigDecimal discountValue,
+                                       BigDecimal minOrderAmount, int maxUses, int perMemberLimit,
+                                       Instant startDate, Instant endDate,
+                                       String scopeType, String scopeId) {
         if (code == null || code.isBlank())
             throw new PromoDomainException("Le code promo est obligatoire");
         if (name == null || name.isBlank())
@@ -66,7 +80,7 @@ public class PromoCampaign {
         return new PromoCampaign(id, tenantId, code.toUpperCase().trim(), name,
                 discountType, discountValue,
                 minOrderAmount != null ? minOrderAmount : BigDecimal.ZERO,
-                maxUses, perMemberLimit, startDate, endDate, false, now, now);
+                maxUses, perMemberLimit, startDate, endDate, scopeType, scopeId, false, now, now);
     }
 
     public static PromoCampaign reconstruct(UUID id, TenantId tenantId, String code, String name,
@@ -74,8 +88,20 @@ public class PromoCampaign {
                                             BigDecimal minOrderAmount, int maxUses, int perMemberLimit,
                                             Instant startDate, Instant endDate, boolean active,
                                             Instant createdAt, Instant updatedAt) {
+        return reconstruct(id, tenantId, code, name, discountType, discountValue,
+                minOrderAmount, maxUses, perMemberLimit, startDate, endDate,
+                PromoScope.TENANT_TYPE, null, active, createdAt, updatedAt);
+    }
+
+    public static PromoCampaign reconstruct(UUID id, TenantId tenantId, String code, String name,
+                                            PromoDiscountType discountType, BigDecimal discountValue,
+                                            BigDecimal minOrderAmount, int maxUses, int perMemberLimit,
+                                            Instant startDate, Instant endDate,
+                                            String scopeType, String scopeId,
+                                            boolean active, Instant createdAt, Instant updatedAt) {
         return new PromoCampaign(id, tenantId, code, name, discountType, discountValue,
-                minOrderAmount, maxUses, perMemberLimit, startDate, endDate, active, createdAt, updatedAt);
+                minOrderAmount, maxUses, perMemberLimit, startDate, endDate,
+                scopeType, scopeId, active, createdAt, updatedAt);
     }
 
     public PromoCampaign activate() {
@@ -125,6 +151,8 @@ public class PromoCampaign {
     public int perMemberLimit() { return perMemberLimit; }
     public Instant startDate() { return startDate; }
     public Instant endDate() { return endDate; }
+    public String scopeType() { return scopeType; }
+    public String scopeId() { return scopeId; }
     public boolean isActive() { return active; }
     public Instant createdAt() { return createdAt; }
     public Instant updatedAt() { return updatedAt; }

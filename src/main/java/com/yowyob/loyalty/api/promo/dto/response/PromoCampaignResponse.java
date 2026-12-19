@@ -18,6 +18,8 @@ public record PromoCampaignResponse(
         int perMemberLimit,
         Instant startDate,
         Instant endDate,
+        String scopeType,
+        String scopeId,
         boolean active,
         Instant createdAt
 ) {
@@ -25,7 +27,8 @@ public record PromoCampaignResponse(
         return new PromoCampaignResponse(
                 c.id(), c.code(), c.name(), c.discountType(), c.discountValue(),
                 c.minOrderAmount(), c.maxUses(), c.perMemberLimit(),
-                c.startDate(), c.endDate(), c.isActive(), c.createdAt()
+                c.startDate(), c.endDate(), c.scopeType(), c.scopeId(),
+                c.isActive(), c.createdAt()
         );
     }
 }

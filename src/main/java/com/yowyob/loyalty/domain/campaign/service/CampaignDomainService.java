@@ -35,9 +35,10 @@ public class CampaignDomainService implements
     public Mono<Campaign> createCampaign(TenantId tenantId, String name, String description,
                                           CampaignType type, String targetEventType,
                                           BigDecimal bonusMultiplier, long bonusPoints,
-                                          Instant startDate, Instant endDate) {
+                                          Instant startDate, Instant endDate,
+                                          String scopeType, String scopeId) {
         Campaign campaign = Campaign.create(UUID.randomUUID(), tenantId, name, description,
-                type, targetEventType, bonusMultiplier, bonusPoints, startDate, endDate);
+                type, targetEventType, bonusMultiplier, bonusPoints, startDate, endDate, scopeType, scopeId);
         return campaignRepository.save(campaign);
     }
 
@@ -53,8 +54,18 @@ public class CampaignDomainService implements
     }
 
     @Override
+    public Flux<Campaign> listAllByScope(TenantId tenantId, String scopeType, String scopeId) {
+        return campaignRepository.findAllByScope(tenantId, scopeType, scopeId);
+    }
+
+    @Override
     public Flux<Campaign> listActive(TenantId tenantId) {
         return campaignRepository.findByStatus(tenantId, CampaignStatus.ACTIVE);
+    }
+
+    @Override
+    public Flux<Campaign> listActiveByScope(TenantId tenantId, String scopeType, String scopeId) {
+        return campaignRepository.findByStatusAndScope(tenantId, CampaignStatus.ACTIVE, scopeType, scopeId);
     }
 
     @Override

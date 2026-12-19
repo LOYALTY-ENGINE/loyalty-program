@@ -15,5 +15,7 @@ public record CreatePromoCampaignRequest(
         @Min(0) int maxUses,
         @Min(0) int perMemberLimit,
         @NotNull Instant startDate,
-        Instant endDate
+        Instant endDate,
+        String scopeType,
+        String scopeId
 ) {}

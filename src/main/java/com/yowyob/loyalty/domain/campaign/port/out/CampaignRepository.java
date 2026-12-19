@@ -13,7 +13,9 @@ public interface CampaignRepository {
     Mono<Campaign> save(Campaign campaign);
     Mono<Campaign> findById(TenantId tenantId, UUID id);
     Flux<Campaign> findAll(TenantId tenantId);
+    Flux<Campaign> findAllByScope(TenantId tenantId, String scopeType, String scopeId);
     Flux<Campaign> findByStatus(TenantId tenantId, CampaignStatus status);
+    Flux<Campaign> findByStatusAndScope(TenantId tenantId, CampaignStatus status, String scopeType, String scopeId);
     Flux<Campaign> findDueForActivation(Instant now);
     Flux<Campaign> findDueForCompletion(Instant now);
 }

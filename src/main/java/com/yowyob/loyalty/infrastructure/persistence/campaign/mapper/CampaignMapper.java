@@ -22,6 +22,8 @@ public class CampaignMapper {
         e.setBonusPoints(domain.bonusPoints());
         e.setStartDate(domain.startDate());
         e.setEndDate(domain.endDate());
+        e.setScopeType(domain.scopeType());
+        e.setScopeId(domain.scopeId());
         e.setStatus(domain.status().name());
         e.setCreatedAt(domain.createdAt());
         e.setUpdatedAt(domain.updatedAt());
@@ -40,6 +42,8 @@ public class CampaignMapper {
                 e.getBonusPoints(),
                 e.getStartDate(),
                 e.getEndDate(),
+                e.getScopeType(),
+                e.getScopeId(),
                 CampaignStatus.valueOf(e.getStatus()),
                 e.getCreatedAt(),
                 e.getUpdatedAt()

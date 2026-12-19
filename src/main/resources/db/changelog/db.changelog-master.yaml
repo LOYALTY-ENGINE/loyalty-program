@@ -51,3 +51,7 @@ databaseChangeLog:
       file: db/changelog/025-align-payment-requests-with-kernel-core.sql
   - include:
       file: db/changelog/026-create-bonification-transactions.sql
+  - include:
+      file: db/changelog/027-add-promo-scope.sql
+  - include:
+      file: db/changelog/028-add-campaign-scope.sql
