@@ -78,15 +78,13 @@ services:
       - key: YOWAUTH_REDIRECT_URI
         sync: false
 
-      # Passerelle de paiement Kernel Core. Tant que KERNEL_PAYMENTS_ENABLED vaut false,
-      # PaymentGatewayStub sert les recharges : le parcours se déroule de bout en bout mais
-      # aucun encaissement réel n'a lieu. L'activer sans CALLBACK_SECRET laisse la route de
-      # callback fermée (401) : aucun paiement ne serait jamais confirmé.
+      # Caisse Yowyob. Tant que KERNEL_PAYMENTS_ENABLED vaut false, les recharges sont
+      # refusées. L'activer exige KERNEL_TENANT_ID.
       - key: KERNEL_PAYMENTS_ENABLED
         value: "false"
       - key: KERNEL_PAYMENTS_CALLBACK_URL
         sync: false
-      - key: KERNEL_PAYMENTS_CALLBACK_SECRET
+      - key: KERNEL_PAYMENTS_RETURN_URL
         sync: false
 
       # Chiffrement au repos des secrets par tenant (identifiants Bonification).

@@ -473,5 +473,16 @@
     "logout": "Se déconnecter",
     "resendSending": "Envoi en cours...",
     "resendDone": "Si un compte non vérifié correspond à cette adresse, un nouvel email vient de partir."
+  },
+  "TopUp": {
+    "label": "Recharger ce portefeuille (XAF)",
+    "submit": "Recharger",
+    "hint": "Paiement avec un portefeuille Yowyob, sur la page sécurisée Yowyob.",
+    "completed": "Paiement reçu, le portefeuille est crédité.",
+    "pending": "Paiement pas encore confirmé.",
+    "cancelled": "Paiement annulé. Aucun montant n'a été crédité.",
+    "expired": "Le délai de paiement est dépassé. Relancez une recharge.",
+    "verify": "Vérifier le paiement",
+    "error": "La recharge a échoué. Réessayez."
   }
 }

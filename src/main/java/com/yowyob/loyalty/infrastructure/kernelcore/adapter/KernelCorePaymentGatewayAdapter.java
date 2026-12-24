@@ -6,132 +6,105 @@ import com.yowyob.loyalty.domain.wallet.model.PaymentOrderRequest;
 import com.yowyob.loyalty.domain.wallet.port.out.PaymentGatewayPort;
 import com.yowyob.loyalty.infrastructure.kernelcore.config.KernelCoreProperties;
 import com.yowyob.loyalty.infrastructure.kernelcore.dto.KernelApiResponse;
-import com.yowyob.loyalty.infrastructure.kernelcore.dto.KernelInitiatePaymentRequest;
-import com.yowyob.loyalty.infrastructure.kernelcore.dto.KernelPaymentOrderDto;
+import com.yowyob.loyalty.infrastructure.kernelcore.dto.KernelCheckoutRequest;
+import com.yowyob.loyalty.infrastructure.kernelcore.dto.KernelCheckoutSession;
 import com.yowyob.loyalty.shared.exception.KernelCoreUnavailableException;
 import com.yowyob.loyalty.shared.exception.PaymentGatewayException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
+
 /**
- * Passerelle de paiement adossée à Kernel Core (payment-gateway-controller).
+ * Encaissement par la caisse Yowyob (/api/payments/checkout-sessions) : le payeur règle avec son
+ * portefeuille Yowyob et l'argent va à l'organisation du tenant loyalty, dont l'identifiant est
+ * celui de l'organisation Kernel Core.
  *
- * <ul>
- *   <li>POST /api/payments/orders — ouvre l'ordre, renvoie {@code redirectUrl}</li>
- *   <li>GET  /api/payments/orders/{id} — état connu de Kernel Core</li>
- *   <li>POST /api/payments/orders/{id}/refresh — force la re-synchro avec le provider</li>
- * </ul>
- *
- * <p>Kernel Core est ici l'agrégateur : c'est lui qui parle à MyCoolPay/Stripe et qui
- * détient les clés provider. Ce backend ne voit jamais les credentials du PSP.
- *
- * <p>Le tenant plateforme part en {@code X-Tenant-Id} et l'organisation du tenant loyalty en
- * {@code X-Organization-Id} — c'est bien l'identifiant d'organisation Kernel Core que ce
- * backend utilise comme {@code tenantId} (cf. {@link KernelCoreTenantAdapter}, qui résout un
- * tenant via GET /api/organizations/{tenantId}).
+ * <p>La clé de l'application (X-Client-Id / X-Api-Key) est portée par le WebClient. Seule
+ * l'application qui a ouvert une session peut la relire.
  */
 public class KernelCorePaymentGatewayAdapter implements PaymentGatewayPort {
 
     private static final Logger log = LoggerFactory.getLogger(KernelCorePaymentGatewayAdapter.class);
 
-    private static final ParameterizedTypeReference<KernelApiResponse<KernelPaymentOrderDto>> ORDER_TYPE =
+    private static final String SESSIONS = "/api/payments/checkout-sessions";
+    private static final String TENANT_HEADER = "X-Tenant-Id";
+    private static final String MEMBER_PLACEHOLDER = "{memberId}";
+
+    private static final ParameterizedTypeReference<KernelApiResponse<KernelCheckoutSession.Created>> CREATED_TYPE =
+            new ParameterizedTypeReference<>() {};
+    private static final ParameterizedTypeReference<KernelApiResponse<KernelCheckoutSession>> SESSION_TYPE =
             new ParameterizedTypeReference<>() {};
 
     private final WebClient kernelCoreWebClient;
-    private final KernelCoreTokenService tokenService;
     private final KernelCoreProperties properties;
 
-    public KernelCorePaymentGatewayAdapter(WebClient kernelCoreWebClient,
-                                           KernelCoreTokenService tokenService,
-                                           KernelCoreProperties properties) {
+    public KernelCorePaymentGatewayAdapter(WebClient kernelCoreWebClient, KernelCoreProperties properties) {
         this.kernelCoreWebClient = kernelCoreWebClient;
-        this.tokenService = tokenService;
         this.properties = properties;
     }
 
     @Override
     public Mono<PaymentOrder> initiate(PaymentOrderRequest request) {
-        KernelCoreProperties.Payments payments = properties.getPayments();
-        KernelInitiatePaymentRequest body = new KernelInitiatePaymentRequest(
-                properties.getServiceClientId(),
-                payments.getServiceCode(),
-                request.idempotencyKey(),
-                request.amount(),
+        KernelCheckoutRequest body = new KernelCheckoutRequest(
+                request.tenantId().value(),
+                List.of(new KernelCheckoutRequest.Item(request.description(), 1, request.amount())),
                 request.currency(),
-                request.provider(),
-                request.method().name(),
-                request.payerReference(),
-                request.description(),
-                emptyToNull(payments.getCallbackUrl()));
+                request.reference(),
+                returnUrl(request),
+                blankToNull(properties.getPayments().getCallbackUrl()));
 
-        return serviceToken()
-                .flatMap(token -> kernelCoreWebClient.post()
-                        .uri("/api/payments/orders")
-                        .headers(headers -> applyContext(headers, request.tenantId(), token))
-                        .bodyValue(body)
-                        .retrieve()
-                        .onStatus(HttpStatusCode::isError, resp -> toGatewayError(resp, "initiation du paiement"))
-                        .bodyToMono(ORDER_TYPE))
-                .flatMap(response -> unwrap(response, "POST /api/payments/orders"))
-                .map(this::toDomain)
-                .doOnNext(order -> log.info("Ordre de paiement Kernel Core {} ouvert (statut brut={})",
-                        order.id(), order.rawStatus()));
-    }
-
-    @Override
-    public Mono<PaymentOrder> refresh(TenantId tenantId, String orderId) {
-        return serviceToken()
-                .flatMap(token -> kernelCoreWebClient.post()
-                        .uri("/api/payments/orders/{id}/refresh", orderId)
-                        .headers(headers -> applyContext(headers, tenantId, token))
-                        .retrieve()
-                        .onStatus(HttpStatusCode::isError, resp -> toGatewayError(resp, "rafraîchissement du paiement"))
-                        .bodyToMono(ORDER_TYPE))
-                .flatMap(response -> unwrap(response, "POST /api/payments/orders/" + orderId + "/refresh"))
-                .map(this::toDomain);
+        return kernelCoreWebClient.post()
+                .uri(SESSIONS)
+                .header(TENANT_HEADER, properties.getTenantId())
+                .bodyValue(body)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, response -> toGatewayError(response, "l'ouverture du paiement"))
+                .bodyToMono(CREATED_TYPE)
+                .flatMap(response -> unwrap(response, "ouverture du paiement"))
+                .flatMap(created -> created.session() == null || created.checkoutUrl() == null
+                        ? Mono.error(new PaymentGatewayException("Session de paiement incomplète renvoyée par Kernel Core"))
+                        : Mono.just(toDomain(created.session(), created.checkoutUrl())))
+                .doOnNext(order -> log.info("Session de paiement {} ouverte ({})", order.id(), request.reference()));
     }
 
     @Override
     public Mono<PaymentOrder> fetch(TenantId tenantId, String orderId) {
-        return serviceToken()
-                .flatMap(token -> kernelCoreWebClient.get()
-                        .uri("/api/payments/orders/{id}", orderId)
-                        .headers(headers -> applyContext(headers, tenantId, token))
-                        .retrieve()
-                        .onStatus(HttpStatusCode::isError, resp -> toGatewayError(resp, "lecture du paiement"))
-                        .bodyToMono(ORDER_TYPE))
-                .flatMap(response -> unwrap(response, "GET /api/payments/orders/" + orderId))
-                .map(this::toDomain);
+        return kernelCoreWebClient.get()
+                .uri(SESSIONS + "/{id}", orderId)
+                .header(TENANT_HEADER, properties.getTenantId())
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, response -> toGatewayError(response, "la lecture du paiement"))
+                .bodyToMono(SESSION_TYPE)
+                .flatMap(response -> unwrap(response, "lecture du paiement"))
+                .map(session -> toDomain(session, null));
     }
 
-    /**
-     * Le token service-to-service est optionnel (KERNEL_TOKEN_ENDPOINT souvent vide) : le
-     * couple X-Client-Id/X-Api-Key porté par le WebClient suffit aux appels machine. On
-     * émet donc une chaîne vide plutôt que rien, sinon la chaîne réactive s'arrête ici.
-     */
-    private Mono<String> serviceToken() {
-        return tokenService.getServiceToken().defaultIfEmpty("");
+    private String returnUrl(PaymentOrderRequest request) {
+        String template = blankToNull(properties.getPayments().getReturnUrl());
+        return template == null ? null
+                : template.replace(MEMBER_PLACEHOLDER, request.memberId().value().toString());
     }
 
-    private void applyContext(HttpHeaders headers, TenantId tenantId, String token) {
-        if (token != null && !token.isBlank()) {
-            headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        }
-        if (properties.getTenantId() != null && !properties.getTenantId().isBlank()) {
-            headers.set("X-Tenant-Id", properties.getTenantId());
-        }
-        if (tenantId != null) {
-            headers.set("X-Organization-Id", tenantId.value().toString());
-        }
+    private static PaymentOrder toDomain(KernelCheckoutSession session, String checkoutUrl) {
+        return new PaymentOrder(
+                session.id(),
+                session.status(),
+                KernelPaymentStatusMapper.map(session.status()),
+                session.reference(),
+                session.merchantOrganizationId(),
+                checkoutUrl,
+                session.amount(),
+                session.currency(),
+                session.expiresAt());
     }
 
-    private Mono<Throwable> toGatewayError(org.springframework.web.reactive.function.client.ClientResponse response,
-                                           String action) {
+    private static Mono<Throwable> toGatewayError(ClientResponse response, String action) {
         HttpStatusCode status = response.statusCode();
         return response.bodyToMono(String.class).defaultIfEmpty("")
                 .map(body -> status.is5xxServerError()
@@ -139,30 +112,14 @@ public class KernelCorePaymentGatewayAdapter implements PaymentGatewayPort {
                         : new PaymentGatewayException("Kernel Core a refusé " + action + " (" + status.value() + ") : " + body));
     }
 
-    private Mono<KernelPaymentOrderDto> unwrap(KernelApiResponse<KernelPaymentOrderDto> response, String call) {
-        if (response == null || !response.isSuccess() || response.getData() == null) {
-            String message = response == null ? "réponse vide" : response.getMessage();
-            return Mono.error(new PaymentGatewayException("Réponse Kernel Core invalide pour " + call + " : " + message));
-        }
-        return Mono.just(response.getData());
+    private static <T> Mono<T> unwrap(KernelApiResponse<T> response, String action) {
+        return response.isSuccess() && response.getData() != null
+                ? Mono.just(response.getData())
+                : Mono.error(new PaymentGatewayException(
+                        "Réponse Kernel Core invalide (" + action + ") : " + response.getMessage()));
     }
 
-    private PaymentOrder toDomain(KernelPaymentOrderDto dto) {
-        return new PaymentOrder(
-                dto.getId(),
-                dto.getStatus(),
-                KernelPaymentStatusMapper.map(dto.getStatus()),
-                dto.getProvider(),
-                dto.getMethod(),
-                dto.getProviderReference(),
-                dto.getRedirectUrl(),
-                dto.getAmount(),
-                dto.getCurrency(),
-                dto.getCreatedAt(),
-                dto.getUpdatedAt());
-    }
-
-    private static String emptyToNull(String value) {
-        return (value == null || value.isBlank()) ? null : value;
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 }

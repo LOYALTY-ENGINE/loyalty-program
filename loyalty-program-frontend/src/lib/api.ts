@@ -187,6 +187,22 @@ export interface WalletResponse {
     updatedAt: string;
 }
 
+export interface TopUpResponse {
+    reference: string;
+    status: PaymentStatus;
+    /** Page de paiement ; absente quand le backend simule le paiement (dev). */
+    redirectUrl: string | null;
+}
+
+export type PaymentStatus = "INITIATED" | "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED" | "EXPIRED";
+
+export interface TopUpStatusResponse {
+    reference: string;
+    status: PaymentStatus;
+    amount: number;
+    currency: string;
+}
+
 export interface WalletTransaction {
     id: string;
     type: string;
@@ -487,6 +503,15 @@ export const memberApi = {
     /** POST /api/v1/members/{id}/wallet/unfreeze — Dégeler le wallet (admin) */
     unfreezeWallet: (memberId: string) =>
         post<WalletResponse>(`/api/v1/members/${memberId}/wallet/unfreeze`, {}),
+
+    /** POST /api/v1/members/{id}/wallet/top-up — Ouvrir une recharge payée par la caisse Yowyob */
+    topUp: (memberId: string, amount: number) =>
+        post<TopUpResponse>(`/api/v1/members/${memberId}/wallet/top-up`, { amount }),
+
+    /** POST …/top-ups/{reference}/confirm — Relire le paiement et créditer s'il est réglé (rejouable) */
+    confirmTopUp: (memberId: string, reference: string) =>
+        post<TopUpStatusResponse>(
+            `/api/v1/members/${memberId}/wallet/top-ups/${encodeURIComponent(reference)}/confirm`, {}),
 };
 
 // ─── API Règles de fidélité (Admin) ─────────────────────────────────────────

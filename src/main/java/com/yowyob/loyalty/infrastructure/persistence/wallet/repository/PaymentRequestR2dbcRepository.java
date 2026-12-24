@@ -16,5 +16,6 @@ public interface PaymentRequestR2dbcRepository extends ReactiveCrudRepository<Pa
     Flux<PaymentRequestEntity> findByWalletIdOrderByInitiatedAtDesc(UUID walletId);
 
     /** Recharges encore ouvertes dont la fenêtre est dépassée — matière à réconciliation. */
-    Flux<PaymentRequestEntity> findByStatusInAndExpiresAtBefore(Collection<String> statuses, Instant cutoff);
+    Flux<PaymentRequestEntity> findByDirectionAndStatusInAndExpiresAtBetween(
+            String direction, Collection<String> statuses, Instant from, Instant to);
 }

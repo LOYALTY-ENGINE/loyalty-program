@@ -1,25 +1,19 @@
 package com.yowyob.loyalty.domain.wallet.port.out;
 
+import com.yowyob.loyalty.domain.shared.model.TenantId;
 import com.yowyob.loyalty.domain.wallet.model.PaymentOrder;
 import com.yowyob.loyalty.domain.wallet.model.PaymentOrderRequest;
-import com.yowyob.loyalty.domain.shared.model.TenantId;
 import reactor.core.publisher.Mono;
 
 /**
- * Passerelle de paiement externe. Implémentée par l'adaptateur Kernel Core
- * (/api/payments/orders) et par un stub en local.
- *
- * <p>Le port ne couvre que l'encaissement : Kernel Core n'expose aucun endpoint de
- * décaissement (payout) dans son OpenAPI, donc les retraits restent hors passerelle.
+ * Passerelle d'encaissement. Implémentée par l'adaptateur Kernel Core
+ * (/api/payments/checkout-sessions) et par un stub en local.
  */
 public interface PaymentGatewayPort {
 
-    /** Ouvre un ordre de paiement. La réponse porte l'URL de redirection à présenter au payeur. */
+    /** Ouvre un paiement. La réponse porte l'URL de la page à présenter au payeur. */
     Mono<PaymentOrder> initiate(PaymentOrderRequest request);
 
-    /** Force la passerelle à re-interroger le provider, puis renvoie l'état réconcilié. */
-    Mono<PaymentOrder> refresh(TenantId tenantId, String orderId);
-
-    /** Lit l'état connu de la passerelle, sans appel au provider. */
+    /** Relit l'état du paiement : seule source de vérité avant de créditer. */
     Mono<PaymentOrder> fetch(TenantId tenantId, String orderId);
 }

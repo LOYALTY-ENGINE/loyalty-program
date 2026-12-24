@@ -77,14 +77,13 @@ public class KernelCoreCredentialsValidator implements InitializingBean {
             log.warn("SSO Yowyob One ID non configuré (YOWAUTH_URL / YOWAUTH_REDIRECT_URI) : personne ne "
                     + "peut se connecter au portail, seul l'accès par clé API reste ouvert.");
         }
-        if (isBlank(properties.getTenantId())) {
-            log.warn("KERNEL_TENANT_ID non configuré : les ordres de paiement partent sans X-Tenant-Id.");
+        if (properties.getPayments().isEnabled() && isBlank(properties.getTenantId())) {
+            throw new IllegalStateException("KERNEL_PAYMENTS_ENABLED=true exige KERNEL_TENANT_ID : sans "
+                    + "X-Tenant-Id, Kernel Core refuse toute session de paiement.");
         }
-
-        if (properties.getPayments().isEnabled() && isBlank(properties.getPayments().getCallbackSecret())) {
-            log.warn("Passerelle de paiement active sans KERNEL_PAYMENTS_CALLBACK_SECRET : la route de "
-                    + "callback reste fermée (401), donc aucun paiement ne sera jamais confirmé par "
-                    + "Kernel Core.");
+        if (properties.getPayments().isEnabled() && isBlank(properties.getPayments().getCallbackUrl())) {
+            log.warn("KERNEL_PAYMENTS_CALLBACK_URL non configurée : une recharge payée ne sera créditée "
+                    + "qu'au retour du payeur ou à la réconciliation périodique.");
         }
 
         log.info("Kernel Core : {} avec le client « {} » (clé {}), tenant plateforme {}, SSO {}",

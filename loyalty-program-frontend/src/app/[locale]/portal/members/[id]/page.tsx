@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState, useEffect } from "react";
+import { use, useCallback, useState, useEffect } from "react";
 import { Link } from "@/i18n/routing";
 import {
   ArrowLeft,
@@ -22,6 +22,7 @@ import {
   useTierPolicy,
 } from "@/hooks/useBackend";
 import { memberApi, type WalletResponse } from "@/lib/api";
+import { TopUpForm } from "@/components/wallet/TopUpForm";
 import { TIER_LABELS, computeTierProgress } from "@/lib/tierProgress";
 
 export default function MemberDetailView({ params }: { params: Promise<{ id: string }> }) {
@@ -54,6 +55,11 @@ export default function MemberDetailView({ params }: { params: Promise<{ id: str
   useEffect(() => {
     loadWallet();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memberId]);
+
+  // Sans passer par walletLoading, qui démonterait le formulaire de recharge et son message.
+  const reloadBalance = useCallback(() => {
+    memberApi.getWallet(memberId).then(setWallet).catch(() => {});
   }, [memberId]);
 
   const handleRefresh = () => {
@@ -161,6 +167,7 @@ export default function MemberDetailView({ params }: { params: Promise<{ id: str
                     </>
                   )}
                 </button>
+                <TopUpForm wallet={wallet} onCredited={reloadBalance} />
               </div>
             ) : null}
           </div>

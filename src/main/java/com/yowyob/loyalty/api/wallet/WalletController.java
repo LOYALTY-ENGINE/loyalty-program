@@ -21,7 +21,6 @@ import com.yowyob.loyalty.shared.multitenancy.TenantContextHolder;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -47,7 +46,6 @@ public class WalletController {
     private final InitiateTopUpUseCase initiateTopUpUseCase;
     private final ConfirmTopUpUseCase confirmTopUpUseCase;
     private final WalletPolicyRepository policyRepo;
-    private final String defaultPaymentProvider;
 
     public WalletController(
             @Qualifier("createWalletHandler") CreateWalletUseCase createWalletUseCase,
@@ -60,8 +58,7 @@ public class WalletController {
             @Qualifier("getTransactionHistoryHandler") GetTransactionHistoryUseCase getTransactionHistoryUseCase,
             @Qualifier("initiateTopUpHandler") InitiateTopUpUseCase initiateTopUpUseCase,
             @Qualifier("confirmTopUpHandler") ConfirmTopUpUseCase confirmTopUpUseCase,
-            WalletPolicyRepository policyRepo,
-            @Value("${app.kernel-core.payments.default-provider:MYCOOLPAY}") String defaultPaymentProvider) {
+            WalletPolicyRepository policyRepo) {
         this.createWalletUseCase = createWalletUseCase;
         this.getWalletUseCase = getWalletUseCase;
         this.creditWalletUseCase = creditWalletUseCase;
@@ -73,7 +70,6 @@ public class WalletController {
         this.initiateTopUpUseCase = initiateTopUpUseCase;
         this.confirmTopUpUseCase = confirmTopUpUseCase;
         this.policyRepo = policyRepo;
-        this.defaultPaymentProvider = defaultPaymentProvider;
     }
 
     @PostMapping
@@ -169,13 +165,9 @@ public class WalletController {
             @PathVariable UUID memberId,
             @Valid @RequestBody TopUpRequest request) {
         UserId userId = UserId.of(memberId.toString());
-        String provider = (request.provider() == null || request.provider().isBlank())
-                ? defaultPaymentProvider
-                : request.provider();
         return TenantContextHolder.getTenantId()
                 .flatMap(tenantId -> initiateTopUpUseCase.initiateTopUp(
-                        tenantId, userId, request.amount(), provider, request.method(),
-                        request.payerReference(), request.idempotencyKey()))
+                        tenantId, userId, request.amount(), request.idempotencyKey()))
                 .map(TopUpResponse::from);
     }
 

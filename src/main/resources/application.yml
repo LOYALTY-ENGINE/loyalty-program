@@ -125,7 +125,7 @@ app:
     service-client-id: ${KERNEL_SERVICE_CLIENT_ID:loyalty-service}
     service-client-secret: ${KERNEL_SERVICE_CLIENT_SECRET:changeme}
     token-endpoint: ${KERNEL_TOKEN_ENDPOINT:}
-    # Tenant plateforme KernelCore (X-Tenant-Id) des ordres de paiement.
+    # Tenant plateforme KernelCore (X-Tenant-Id) des sessions de paiement.
     tenant-id: ${KERNEL_TENANT_ID:}
     # Connexion SSO Yowyob One ID (docs/SSO-CONTRAT.md). Sans ces deux valeurs, les boutons
     # Connexion / Créer un compte du portail répondent « SSO indisponible ».
@@ -139,19 +139,13 @@ app:
     # sur deux échouait en ReadTimeoutException remontée à l'utilisateur en « KernelCore
     # indisponible ». La marge doit rester large : c'est un appel serveur-à-serveur.
     read-timeout-ms: ${KERNEL_READ_TIMEOUT_MS:20000}
-    # Passerelle de paiement KernelCore (POST /api/payments/orders).
-    # Desactivee par defaut : sans credentials valides, PaymentGatewayStub prend le relais
-    # et les recharges ne sont pas encaissees (log WARN au demarrage).
+    # Caisse Yowyob (POST /api/payments/checkout-sessions). Exige KERNEL_TENANT_ID.
+    # Desactivee : recharges simulees en dev/test, refusees ailleurs.
     payments:
       enabled: ${KERNEL_PAYMENTS_ENABLED:false}
-      # Aucun PlatformServiceCode LOYALTY n'existe dans le catalogue KernelCore ;
-      # ORGANIZATION est toujours effectif pour une organisation, meme sans abonnement.
-      service-code: ${KERNEL_PAYMENTS_SERVICE_CODE:ORGANIZATION}
-      # URL publique rappelee par KernelCore en fin de parcours de paiement.
+      # Adresses https publiques, facultatives. {memberId} est remplace par le membre recharge.
       callback-url: ${KERNEL_PAYMENTS_CALLBACK_URL:}
-      # Secret attendu dans X-Payment-Callback-Key. Vide = route de callback fermee.
-      callback-secret: ${KERNEL_PAYMENTS_CALLBACK_SECRET:}
-      default-provider: ${KERNEL_PAYMENTS_DEFAULT_PROVIDER:MYCOOLPAY}
+      return-url: ${KERNEL_PAYMENTS_RETURN_URL:}
 
   bonification:
     enabled: ${BONIFICATION_ENABLED:true}

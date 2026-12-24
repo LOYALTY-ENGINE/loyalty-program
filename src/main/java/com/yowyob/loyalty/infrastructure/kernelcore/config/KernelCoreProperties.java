@@ -58,41 +58,26 @@ public class KernelCoreProperties {
     public Payments getPayments() { return payments; }
     public void setPayments(Payments payments) { this.payments = payments; }
 
-    /** Passerelle de paiement Kernel Core (payment-gateway-controller, /api/payments/orders). */
+    /** Caisse Yowyob (/api/payments/checkout-sessions). */
     public static class Payments {
 
-        /** Sans ceci, les recharges passent par le stub en mémoire : aucun encaissement réel. */
+        /** Faux : aucune recharge réelle, le stub prend le relais. */
         private boolean enabled = false;
 
-        /**
-         * PlatformServiceCode facturé pour l'encaissement. Le catalogue Kernel Core ne
-         * contient pas de code LOYALTY : on retombe sur ORGANIZATION, toujours effectif pour
-         * toute organisation même sans abonnement explicite.
-         */
-        private String serviceCode = "ORGANIZATION";
-
-        /** URL publique que Kernel Core rappelle en fin de parcours de paiement. */
+        /** URL https publique de ce backend, notifiée en fin de paiement. */
         private String callbackUrl;
 
-        /** Secret attendu dans l'en-tête X-Payment-Callback-Key des callbacks entrants. */
-        private String callbackSecret;
-
-        private String defaultProvider = "MYCOOLPAY";
+        /** Page https publique où ramener le payeur ; {memberId} y est remplacé par le membre rechargé. */
+        private String returnUrl;
 
         public boolean isEnabled() { return enabled; }
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
-        public String getServiceCode() { return serviceCode; }
-        public void setServiceCode(String serviceCode) { this.serviceCode = serviceCode; }
-
         public String getCallbackUrl() { return callbackUrl; }
         public void setCallbackUrl(String callbackUrl) { this.callbackUrl = callbackUrl; }
 
-        public String getCallbackSecret() { return callbackSecret; }
-        public void setCallbackSecret(String callbackSecret) { this.callbackSecret = callbackSecret; }
-
-        public String getDefaultProvider() { return defaultProvider; }
-        public void setDefaultProvider(String defaultProvider) { this.defaultProvider = defaultProvider; }
+        public String getReturnUrl() { return returnUrl; }
+        public void setReturnUrl(String returnUrl) { this.returnUrl = returnUrl; }
     }
 
     /**
