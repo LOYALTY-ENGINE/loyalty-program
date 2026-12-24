@@ -484,5 +484,23 @@
     "expired": "Le délai de paiement est dépassé. Relancez une recharge.",
     "verify": "Vérifier le paiement",
     "error": "La recharge a échoué. Réessayez."
+  },
+  "Usage": {
+    "title": "Consommation",
+    "until": "Période en cours jusqu'au {date}",
+    "error": "Consommation indisponible pour le moment.",
+    "enabled": "Activé",
+    "disabled": "Désactivé",
+    "notIncluded": "Non inclus dans votre plan",
+    "reachedBlock": "Limite atteinte : les nouveaux ajouts sont refusés.",
+    "reachedWarn": "Limite atteinte : vos événements restent traités.",
+    "counters": {
+      "loyalty_members": "Membres du programme",
+      "loyalty_events_per_month": "Événements traités ce mois-ci",
+      "loyalty_rules": "Règles de fidélité",
+      "loyalty_campaigns": "Campagnes en cours ou programmées",
+      "loyalty_promos": "Offres promo actives",
+      "loyalty_referral": "Parrainage"
+    }
   }
 }

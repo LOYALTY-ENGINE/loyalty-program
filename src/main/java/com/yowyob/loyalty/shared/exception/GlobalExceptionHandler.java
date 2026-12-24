@@ -1,5 +1,7 @@
 package com.yowyob.loyalty.shared.exception;
 
+import com.yowyob.loyalty.api.plan.dto.PlanLimitReachedResponse;
+import com.yowyob.loyalty.domain.plan.exception.PlanLimitReachedException;
 import com.yowyob.loyalty.api.shared.dto.ProblemDetails;
 import com.yowyob.loyalty.domain.bonification.exception.BonificationException;
 import com.yowyob.loyalty.domain.campaign.exception.CampaignDomainException;
@@ -73,6 +75,11 @@ public class GlobalExceptionHandler {
         );
 
         return Mono.just(ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problemDetails));
+    }
+
+    @ExceptionHandler(PlanLimitReachedException.class)
+    public ResponseEntity<PlanLimitReachedResponse> handlePlanLimitReached(PlanLimitReachedException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(PlanLimitReachedResponse.from(ex));
     }
 
     @ExceptionHandler(CampaignDomainException.class)

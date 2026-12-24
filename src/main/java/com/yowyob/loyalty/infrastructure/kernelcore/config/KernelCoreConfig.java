@@ -1,17 +1,21 @@
 package com.yowyob.loyalty.infrastructure.kernelcore.config;
 
+import com.yowyob.loyalty.domain.plan.model.PlanLimits;
+import com.yowyob.loyalty.domain.plan.port.out.PlanLimitsPort;
 import com.yowyob.loyalty.domain.wallet.port.out.PaymentGatewayPort;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreActorAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreAuthAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreContextAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreDeveloperInviteAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCorePaymentGatewayAdapter;
+import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCorePlanAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreSsoAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreTenantAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreTokenService;
 import com.yowyob.loyalty.infrastructure.redis.adapter.TenantCacheAdapter;
 import io.netty.channel.ChannelOption;
 import reactor.netty.resources.ConnectionProvider;
+import reactor.core.publisher.Mono;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -103,6 +107,19 @@ public class KernelCoreConfig {
     public KernelCoreDeveloperInviteAdapter kernelCoreDeveloperInviteAdapter(
             @Qualifier("kernelCoreWebClient") WebClient kernelCoreWebClient) {
         return new KernelCoreDeveloperInviteAdapter(kernelCoreWebClient);
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "app.kernel-core.plans", name = "enabled", havingValue = "true")
+    public PlanLimitsPort kernelCorePlanAdapter(@Qualifier("kernelCoreWebClient") WebClient kernelCoreWebClient) {
+        return new KernelCorePlanAdapter(kernelCoreWebClient);
+    }
+
+    /** Tant que le noyau ne communique pas les plans : on compte, sans rien limiter. */
+    @Bean
+    @ConditionalOnProperty(prefix = "app.kernel-core.plans", name = "enabled", havingValue = "false", matchIfMissing = true)
+    public PlanLimitsPort unknownPlanLimits() {
+        return tenantId -> Mono.fromSupplier(PlanLimits::unknown);
     }
 
     /**

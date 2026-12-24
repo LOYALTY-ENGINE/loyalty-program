@@ -1,5 +1,7 @@
 package com.yowyob.loyalty.application.referral.handler;
 
+import com.yowyob.loyalty.application.plan.PlanLimitService;
+import com.yowyob.loyalty.domain.plan.model.PlanCounter;
 import com.yowyob.loyalty.domain.referral.model.ReferralEvent;
 import com.yowyob.loyalty.domain.referral.model.ReferralLink;
 import com.yowyob.loyalty.domain.referral.model.ReferralProgram;
@@ -24,9 +26,11 @@ public class ReferralHandler implements
         ManageReferralProgramUseCase {
 
     private final ReferralDomainService service;
+    private final PlanLimitService planLimits;
 
-    public ReferralHandler(ReferralDomainService service) {
+    public ReferralHandler(ReferralDomainService service, PlanLimitService planLimits) {
         this.service = service;
+        this.planLimits = planLimits;
     }
 
     @Override
@@ -63,7 +67,7 @@ public class ReferralHandler implements
 
     @Override
     public Mono<ReferralProgram> activateProgram(TenantId tenantId, UUID programId) {
-        return service.activateProgram(tenantId, programId);
+        return planLimits.guard(tenantId, PlanCounter.REFERRAL, service.activateProgram(tenantId, programId));
     }
 
     @Override

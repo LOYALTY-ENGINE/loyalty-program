@@ -757,6 +757,30 @@ export const subscriptionApi = {
     cancel: () => request<void>("DELETE", "/api/v1/subscriptions/me"),
 };
 
+// ─── API Consommation du plan ────────────────────────────────────────────────
+
+export interface UsageCounter {
+    key: string;
+    label: string;
+    unit: "count" | "rate" | "boolean";
+    onExceed: "block" | "warn";
+    used: number;
+    /** null : sans limite */
+    allowed: number | null;
+}
+
+export interface UsageResponse {
+    /** null tant que Yowyob n'a pas communiqué de plan */
+    plan: string | null;
+    periodStart: string;
+    periodEnd: string;
+    counters: UsageCounter[];
+}
+
+export const usageApi = {
+    get: () => get<UsageResponse>("/api/v1/usage"),
+};
+
 // ─── API Console Plateforme (cross-tenant, secret statique) ──────────────────
 
 export interface PlatformTenantResponse {

@@ -1,5 +1,6 @@
 package com.yowyob.loyalty.api.loyalty;
 
+import com.yowyob.loyalty.application.plan.PlanLimitService;
 import com.yowyob.loyalty.api.loyalty.dto.request.AdjustPointsRequest;
 import com.yowyob.loyalty.api.loyalty.dto.response.MemberTierResponse;
 import com.yowyob.loyalty.api.loyalty.dto.response.PointsAccountResponse;
@@ -27,15 +28,18 @@ public class MemberLoyaltyController {
     private final GetMemberPointsUseCase getMemberPointsUseCase;
     private final GetMemberTierUseCase getMemberTierUseCase;
     private final AdjustMemberPointsUseCase adjustMemberPointsUseCase;
+    private final PlanLimitService planLimits;
 
     public MemberLoyaltyController(
             GetMemberPointsUseCase getMemberPointsUseCase,
             GetMemberTierUseCase getMemberTierUseCase,
-            AdjustMemberPointsUseCase adjustMemberPointsUseCase
+            AdjustMemberPointsUseCase adjustMemberPointsUseCase,
+            PlanLimitService planLimits
     ) {
         this.getMemberPointsUseCase = getMemberPointsUseCase;
         this.getMemberTierUseCase = getMemberTierUseCase;
         this.adjustMemberPointsUseCase = adjustMemberPointsUseCase;
+        this.planLimits = planLimits;
     }
 
     @GetMapping("/points")
@@ -78,13 +82,13 @@ public class MemberLoyaltyController {
     @PreAuthorize("hasRole('TENANT_ADMIN')")
     public Mono<PointsAccountResponse> adjustPoints(@PathVariable UUID memberId, @Valid @RequestBody AdjustPointsRequest request) {
         return TenantContextHolder.getTenantId()
-                .flatMap(tenantId -> Mono.fromCallable(() -> {
+                .flatMap(tenantId -> planLimits.guardMember(tenantId, UserId.of(memberId), Mono.fromCallable(() -> {
                     UserId userId = UserId.of(memberId);
                     var account = request.debit()
                             ? adjustMemberPointsUseCase.debitPoints(tenantId, userId, request.amount(), request.reason())
                             : adjustMemberPointsUseCase.creditPoints(tenantId, userId, request.amount(), request.reason());
                     var tier = getMemberTierUseCase.getTier(tenantId, userId);
                     return PointsAccountResponse.from(account, tier);
-                }).subscribeOn(Schedulers.boundedElastic()));
+                }).subscribeOn(Schedulers.boundedElastic())));
     }
 }

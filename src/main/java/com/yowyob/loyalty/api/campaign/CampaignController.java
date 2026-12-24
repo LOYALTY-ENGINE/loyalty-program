@@ -1,5 +1,7 @@
 package com.yowyob.loyalty.api.campaign;
 
+import com.yowyob.loyalty.application.plan.PlanLimitService;
+import com.yowyob.loyalty.domain.plan.model.PlanCounter;
 import com.yowyob.loyalty.api.campaign.dto.request.CreateCampaignRequest;
 import com.yowyob.loyalty.api.campaign.dto.response.CampaignResponse;
 import com.yowyob.loyalty.domain.campaign.port.in.CreateCampaignUseCase;
@@ -23,25 +25,28 @@ public class CampaignController {
     private final CreateCampaignUseCase createUseCase;
     private final GetCampaignUseCase getUseCase;
     private final ManageCampaignUseCase manageUseCase;
+    private final PlanLimitService planLimits;
 
     public CampaignController(CreateCampaignUseCase createUseCase,
                                GetCampaignUseCase getUseCase,
-                               ManageCampaignUseCase manageUseCase) {
+                               ManageCampaignUseCase manageUseCase,
+                               PlanLimitService planLimits) {
         this.createUseCase = createUseCase;
         this.getUseCase = getUseCase;
         this.manageUseCase = manageUseCase;
+        this.planLimits = planLimits;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<CampaignResponse> create(@Valid @RequestBody CreateCampaignRequest request) {
         return TenantContextHolder.getTenantId()
-                .flatMap(tenantId -> createUseCase.createCampaign(
+                .flatMap(tenantId -> planLimits.guard(tenantId, PlanCounter.CAMPAIGNS, Mono.defer(() -> createUseCase.createCampaign(
                         tenantId, request.name(), request.description(),
                         request.campaignType(), request.targetEventType(),
                         request.bonusMultiplier(), request.bonusPoints(),
                         request.startDate(), request.endDate(),
-                        request.scopeType(), request.scopeId()))
+                        request.scopeType(), request.scopeId()))))
                 .map(CampaignResponse::from);
     }
 
