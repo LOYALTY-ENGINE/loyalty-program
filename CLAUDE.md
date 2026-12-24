@@ -129,6 +129,7 @@ Translations live in `messages/en.json` and `messages/fr.json`.
 | `KAFKA_BROKERS` | `localhost:9092` | Kafka (KRaft mode, no ZooKeeper) |
 | `JWT_ISSUER_URI` | `http://localhost:8080/realms/loyalty` | Keycloak |
 | `KERNEL_CORE_URL` | `http://localhost:8090` | Internal Kernel Core service |
+| `YOWAUTH_URL` / `YOWAUTH_REDIRECT_URI` | — | SSO Yowyob One ID (portal login); see `docs/SSO-CONTRAT.md` |
 | `BONIFICATION_API_BASE_URL` | `https://bonusapi.onrender.com` | External bonification partner |
 | `SERVER_PORT` | `8081` (prod) / `8082` (dev) | Backend port |
 

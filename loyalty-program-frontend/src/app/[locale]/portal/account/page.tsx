@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Building2, CheckCircle2, Clock, Lock, LogOut } from "lucide-react";
 import { authApi, ApiError } from "@/lib/api";
-import { clearSession, getOrganizationId, getRefreshToken } from "@/lib/session";
-import { useRouter } from "@/i18n/routing";
+import { getOrganizationId } from "@/lib/session";
+import { signOut } from "@/lib/sso";
 
 /** Même règle que @StrongPassword côté backend : refuser ici évite un aller-retour pour rien. */
 const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/;
 
 export default function AccountPage() {
   const t = useTranslations("Account");
-  const router = useRouter();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -54,15 +53,7 @@ export default function AccountPage() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await authApi.logout(getRefreshToken() ?? undefined);
-    } catch {
-      // révocation best-effort : la déconnexion locale a lieu quoi qu'il arrive
-    }
-    clearSession();
-    router.push("/");
-  };
+  const handleLogout = () => signOut();
 
   const field = (
     label: string,

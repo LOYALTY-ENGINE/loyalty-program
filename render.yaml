@@ -70,11 +70,13 @@ services:
         sync: false
       - key: KERNEL_TENANT_ID
         sync: false
-      # Organisation cible de l'inscription publique. Sans elle, /api/v1/auth/register
-      # refuse toute inscription ; le reste du portail fonctionne (voir
-      # KernelCoreCredentialsValidator, qui le signale au démarrage).
-      - key: KERNEL_ORGANIZATION_CODE
-        value: ORG-AUTOCOLEEXCE-1111
+      # Connexion SSO Yowyob One ID (docs/SSO-CONTRAT.md). Sans ces deux valeurs, personne
+      # ne peut se connecter au portail. YOWAUTH_REDIRECT_URI = https://<front>/auth/callback,
+      # déclarée à l'identique au noyau pour KERNEL_SERVICE_CLIENT_ID.
+      - key: YOWAUTH_URL
+        value: https://auth.yowyob.com
+      - key: YOWAUTH_REDIRECT_URI
+        sync: false
 
       # Passerelle de paiement Kernel Core. Tant que KERNEL_PAYMENTS_ENABLED vaut false,
       # PaymentGatewayStub sert les recharges : le parcours se déroule de bout en bout mais

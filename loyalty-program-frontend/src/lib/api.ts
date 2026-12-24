@@ -754,23 +754,19 @@ export const platformApi = {
 
 // ─── API Auth (Portail Admin) ─────────────────────────────────────────────────
 
-export interface LoginRequest {
-    email: string;
-    password: string;
-    /** Organisation KernelCore à sélectionner ; requis si l'acteur en a plusieurs (voir 400 ORGANIZATION_SELECTION_REQUIRED). */
-    organizationId?: string;
+/** Paramètres reçus par la page de retour du SSO (/auth/callback?code=…&state=…). */
+export interface SsoCallbackRequest {
+    code: string;
+    state: string;
 }
 
+/** Session ouverte à l'issue de la connexion SSO (Yowyob One ID). */
 export interface LoginResponse {
     token: string;
     /** À renvoyer sur chaque appel suivant via le header X-Organization-Id. */
     organizationId: string;
-    organizationCode: string;
-    organizationName: string;
-    /** true si le compte a le MFA actif : un code a été envoyé par email, à confirmer via confirmMfa. */
-    mfaRequired?: boolean;
-    mfaToken?: string;
-    mfaChannel?: string;
+    organizationCode?: string;
+    organizationName?: string;
     /** Jetons de session émis par KernelCore, à confier à session.ts (rotation à chaque refresh). */
     refreshToken?: string;
     expiresInSeconds?: number;
@@ -778,27 +774,8 @@ export interface LoginResponse {
     emailVerified?: boolean;
 }
 
-export interface ConfirmMfaRequest {
-    mfaToken: string;
-    code: string;
-    organizationId?: string;
-}
-
-export interface RegisterRequest {
-    firstName: string;
-    lastName: string;
-    email: string;
-    password: string;
-}
-
-export interface RegisterResponse {
-    email: string;
-    /** Typiquement "EMAIL_VERIFICATION_REQUIRED" : le login échouera tant que l'email n'est pas confirmé. */
-    status: string;
-    emailVerified: boolean;
-}
-
-export interface ForgotPasswordRequest {
+/** Corps du renvoi de vérification d'email. */
+export interface ResendVerificationRequest {
     email: string;
 }
 
@@ -818,7 +795,7 @@ export interface ConfirmEmailRequest {
 }
 
 /**
- * Réponse constante des parcours « mot de passe oublié » et « renvoyer la vérification » :
+ * Réponse constante du parcours « renvoyer la vérification » :
  * elle ne dit pas si un compte correspond, pour ne pas permettre d'énumérer les adresses.
  */
 export interface ChallengeAcceptedResponse {
@@ -833,19 +810,9 @@ export interface AccountStatusResponse {
 }
 
 export const authApi = {
-    /** POST /api/v1/auth/login — Connexion admin par identifiant/mot de passe (KernelCore).
-     *  Peut retourner mfaRequired=true + mfaToken au lieu du token. */
-    login: (data: LoginRequest) => post<LoginResponse>("/api/v1/auth/login", data),
-
-    /** POST /api/v1/auth/login/mfa — Deuxième étape : confirme le code OTP reçu par email */
-    confirmMfa: (data: ConfirmMfaRequest) => post<LoginResponse>("/api/v1/auth/login/mfa", data),
-
-    /** POST /api/v1/auth/register — Inscription admin (crée le compte via KernelCore, vérification email requise avant login) */
-    register: (data: RegisterRequest) => post<RegisterResponse>("/api/v1/auth/register", data),
-
-    /** POST /api/v1/auth/password/forgot — Envoie le lien de réinitialisation (réponse neutre) */
-    forgotPassword: (data: ForgotPasswordRequest) =>
-        post<ChallengeAcceptedResponse>("/api/v1/auth/password/forgot", data),
+    /** POST /api/v1/auth/sso/callback — Finalise la connexion Yowyob One ID. Le cookie HttpOnly
+     *  du parcours, posé par /sso/start, accompagne la requête (même origine via /backend). */
+    completeSso: (data: SsoCallbackRequest) => post<LoginResponse>("/api/v1/auth/sso/callback", data),
 
     /** POST /api/v1/auth/password/reset — Consomme le jeton du lien et fixe le nouveau mot de passe */
     resetPassword: (data: ResetPasswordRequest) =>
@@ -856,7 +823,7 @@ export const authApi = {
         post<AccountStatusResponse>("/api/v1/auth/password/change", data),
 
     /** POST /api/v1/auth/email/resend — Renvoie le mail de vérification (appelé sans session) */
-    resendVerification: (data: ForgotPasswordRequest) =>
+    resendVerification: (data: ResendVerificationRequest) =>
         post<ChallengeAcceptedResponse>("/api/v1/auth/email/resend", data),
 
     /** POST /api/v1/auth/email/confirm — Confirme l'adresse à partir du jeton du lien */

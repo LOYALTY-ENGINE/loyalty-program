@@ -20,7 +20,6 @@ export default function VerifyEmailPage() {
   const [resent, setResent] = useState(false);
 
   const t = useTranslations("Account");
-  const tRegister = useTranslations("Register");
 
   useEffect(() => {
     // Nom du paramètre non contrôlé par ce dépôt (gabarit d'email KernelCore) : on accepte
@@ -86,7 +85,7 @@ export default function VerifyEmailPage() {
       icon={<MailWarning className="w-8 h-8 text-primary" />}
       title={t("verifyFailedTitle")}
       error={error}
-      success={resent ? tRegister("resendDone") : null}
+      success={resent ? t("resendDone") : null}
     >
       <form onSubmit={handleResend} className="space-y-6">
         <AuthField
@@ -99,7 +98,7 @@ export default function VerifyEmailPage() {
           onChange={(e) => setEmail(e.target.value)}
         />
         <AuthSubmit type="submit" disabled={isResending || !email.trim()}>
-          {isResending ? tRegister("resendSending") : t("resend")}
+          {isResending ? t("resendSending") : t("resend")}
         </AuthSubmit>
         <Link
           href="/login"

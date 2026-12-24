@@ -125,14 +125,14 @@ app:
     service-client-id: ${KERNEL_SERVICE_CLIENT_ID:loyalty-service}
     service-client-secret: ${KERNEL_SERVICE_CLIENT_SECRET:changeme}
     token-endpoint: ${KERNEL_TOKEN_ENDPOINT:}
-    # Tenant plateforme KernelCore (X-Tenant-Id) sous lequel /api/v1/auth/login se connecte.
+    # Tenant plateforme KernelCore (X-Tenant-Id) des ordres de paiement.
     tenant-id: ${KERNEL_TENANT_ID:}
-    # Organisation KernelCore cible pour l'inscription publique (POST /api/v1/auth/register).
-    # Defaut = la seule organisation existante sur kernel-core.yowyob.com sous le tenant
-    # 11111111-… (verifie via /api/auth/discover-contexts). Sans valeur, AuthService.register
-    # rejette toute inscription : on prefere un defaut fonctionnel a une prod bloquee.
-    # Surcharger par KERNEL_ORGANIZATION_CODE des qu'une organisation dediee existe.
-    organization-code: ${KERNEL_ORGANIZATION_CODE:ORG-AUTOCOLEEXCE-1111}
+    # Connexion SSO Yowyob One ID (docs/SSO-CONTRAT.md). Sans ces deux valeurs, les boutons
+    # Connexion / Créer un compte du portail répondent « SSO indisponible ».
+    # YOWAUTH_REDIRECT_URI doit être déclarée au noyau pour KERNEL_SERVICE_CLIENT_ID, à l'identique.
+    sso:
+      portal-url: ${YOWAUTH_URL:}
+      redirect-uri: ${YOWAUTH_REDIRECT_URI:}
     connect-timeout-ms: 3000
     # Mesure du 2026-09-02 : POST /api/auth/login sur kernel-core.yowyob.com répond en 5,5 s
     # (bcrypt + résolution des permissions + émission du défi MFA). À 5000 ms, une connexion

@@ -13,11 +13,10 @@ public class KernelCoreProperties {
     private String tokenEndpoint;
     private int connectTimeoutMs = 3000;
     private int readTimeoutMs = 5000;
-    /** Tenant plateforme KernelCore (X-Tenant-Id) sous lequel les admins de ce déploiement se connectent. */
+    /** Tenant plateforme KernelCore (X-Tenant-Id) des ordres de paiement. */
     private String tenantId;
-    /** Organisation KernelCore cible pour l'inscription publique (POST /api/auth/discover-sign-up-contexts). */
-    private String organizationCode;
     private Payments payments = new Payments();
+    private Sso sso = new Sso();
 
     public String resolvedTokenEndpoint() {
         if (tokenEndpoint != null && !tokenEndpoint.isBlank()) {
@@ -52,8 +51,9 @@ public class KernelCoreProperties {
     public String getTenantId() { return tenantId; }
     public void setTenantId(String tenantId) { this.tenantId = tenantId; }
 
-    public String getOrganizationCode() { return organizationCode; }
-    public void setOrganizationCode(String organizationCode) { this.organizationCode = organizationCode; }
+
+    public Sso getSso() { return sso; }
+    public void setSso(Sso sso) { this.sso = sso; }
 
     public Payments getPayments() { return payments; }
     public void setPayments(Payments payments) { this.payments = payments; }
@@ -93,5 +93,33 @@ public class KernelCoreProperties {
 
         public String getDefaultProvider() { return defaultProvider; }
         public void setDefaultProvider(String defaultProvider) { this.defaultProvider = defaultProvider; }
+    }
+
+    /**
+     * Connexion SSO par Yowyob One ID (YowAuth) : OAuth 2.0 code d'autorisation + PKCE,
+     * voir docs/SSO-CONTRAT.md. Le code est échangé par ce backend, avec la clé de
+     * l'application cliente (serviceClientId / serviceClientSecret) qui ne quitte jamais
+     * le serveur.
+     */
+    public static class Sso {
+
+        /** Portail Yowyob One ID, ex. https://auth-dev.yowyob.com (YOWAUTH_URL). */
+        private String portalUrl;
+
+        /**
+         * Adresse de retour DÉCLARÉE au noyau pour l'application cliente, à l'identique
+         * (YOWAUTH_REDIRECT_URI), ex. https://loyalty.yowyob.com/auth/callback.
+         */
+        private String redirectUri;
+
+        public boolean isConfigured() {
+            return portalUrl != null && !portalUrl.isBlank() && redirectUri != null && !redirectUri.isBlank();
+        }
+
+        public String getPortalUrl() { return portalUrl; }
+        public void setPortalUrl(String portalUrl) { this.portalUrl = portalUrl; }
+
+        public String getRedirectUri() { return redirectUri; }
+        public void setRedirectUri(String redirectUri) { this.redirectUri = redirectUri; }
     }
 }

@@ -5,6 +5,7 @@ import { Link } from "@/i18n/routing";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useState, useEffect } from "react";
 import { Menu, X, Gift } from "lucide-react";
+import { ssoLoginUrl } from "@/lib/sso";
 
 export function LandingHeader() {
   const t = useTranslations("Landing");
@@ -79,12 +80,13 @@ export function LandingHeader() {
             >
               {t("login")}
             </Link>
-            <Link
-              href="/register"
+            {/* Route serveur qui redirige vers Yowyob One ID : balise <a>, pas Link. */}
+            <a
+              href={ssoLoginUrl("create")}
               className="px-4 py-2 text-sm font-semibold text-primary-foreground bg-primary rounded-lg shadow-sm hover:bg-primary/90 transition-all hover:scale-105 active:scale-95"
             >
               {t("openAccount")}
-            </Link>
+            </a>
           </div>
 
           {/* Mobile Actions */}
@@ -141,13 +143,12 @@ export function LandingHeader() {
             >
               {t("login")}
             </Link>
-            <Link
-              href="/register"
+            <a
+              href={ssoLoginUrl("create")}
               className="block w-full text-center py-2 text-sm font-semibold text-primary-foreground bg-primary rounded-lg shadow-sm"
-              onClick={() => setIsMobileMenuOpen(false)}
             >
               {t("openAccount")}
-            </Link>
+            </a>
           </div>
         </div>
       )}

@@ -6,6 +6,7 @@ import { CheckCircle2, Lock, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AuthCard, AuthField, AuthSubmit } from "@/components/AuthCard";
 import { authApi, ApiError } from "@/lib/api";
+import { ssoLoginUrl } from "@/lib/sso";
 
 /** Même règle que @StrongPassword côté backend : refuser ici évite un aller-retour pour rien. */
 const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/;
@@ -102,12 +103,13 @@ export default function ResetPasswordPage() {
         <AuthSubmit type="submit" disabled={isLoading || !token || !password || !confirmation}>
           {isLoading ? t("resetting") : t("resetSubmit")}
         </AuthSubmit>
-        <Link
-          href="/forgot-password"
+        {/* Un nouveau lien se redemande sur Yowyob One ID (« mot de passe oublié »). */}
+        <a
+          href={ssoLoginUrl("login")}
           className="block text-center text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           {t("forgotTitle")}
-        </Link>
+        </a>
       </form>
     </AuthCard>
   );

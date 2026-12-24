@@ -19,7 +19,6 @@ public class KernelCoreCredentialsValidatorTest {
         properties.setServiceClientId(clientId);
         properties.setServiceClientSecret(clientSecret);
         properties.setTenantId("11111111-1111-1111-1111-111111111111");
-        properties.setOrganizationCode("ORG-TEST-1");
         return properties;
     }
 
@@ -76,12 +75,12 @@ public class KernelCoreCredentialsValidatorTest {
                 environment("stub")));
     }
 
-    /** Tenant et organisation manquants dégradent une fonctionnalité, ils ne bloquent pas le service. */
+    /** Tenant et SSO manquants dégradent une fonctionnalité, ils ne bloquent pas le service. */
     @Test
-    void doesNotBlockStartupOnMissingTenantOrOrganization() {
+    void doesNotBlockStartupOnMissingTenantOrSso() {
         KernelCoreProperties properties = properties("loyality-program", "a-real-api-key");
         properties.setTenantId(null);
-        properties.setOrganizationCode(null);
+        properties.getSso().setPortalUrl(null);
         assertDoesNotThrow(() -> validate(properties, environment("prod")));
     }
 }
