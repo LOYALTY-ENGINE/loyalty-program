@@ -83,4 +83,13 @@ public class KernelCoreCredentialsValidatorTest {
         properties.getSso().setPortalUrl(null);
         assertDoesNotThrow(() -> validate(properties, environment("prod")));
     }
+
+    @Test
+    void refusesPaymentsWithoutPlatformTenant() {
+        KernelCoreProperties properties = properties("loyality-program", "a-real-api-key");
+        properties.getPayments().setEnabled(true);
+        assertDoesNotThrow(() -> validate(properties, environment("prod")));
+        properties.setTenantId(" ");
+        assertThrows(IllegalStateException.class, () -> validate(properties, environment("prod")));
+    }
 }

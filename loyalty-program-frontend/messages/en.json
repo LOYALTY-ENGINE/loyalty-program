@@ -473,5 +473,16 @@
     "logout": "Sign out",
     "resendSending": "Sending...",
     "resendDone": "If an unverified account matches this address, a new email has just been sent."
+  },
+  "TopUp": {
+    "label": "Top up this wallet (XAF)",
+    "submit": "Top up",
+    "hint": "Paid with a Yowyob wallet, on the secure Yowyob page.",
+    "completed": "Payment received, the wallet has been credited.",
+    "pending": "Payment not confirmed yet.",
+    "cancelled": "Payment cancelled. Nothing was credited.",
+    "expired": "The payment window has expired. Start a new top-up.",
+    "verify": "Check payment",
+    "error": "The top-up failed. Please try again."
   }
 }

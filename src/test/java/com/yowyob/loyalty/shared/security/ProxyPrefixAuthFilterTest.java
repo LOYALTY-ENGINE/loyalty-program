@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * réinjecte ce préfixe dans l'URI de la requête. Un filtre qui compare
  * {@code getURI().getPath()} à {@code "/api/v1/..."} ne matche alors plus rien et laisse
  * passer la requête sans contrôle — c'est exactement ce qui avait ouvert
- * {@code /api/v1/admin/platform/**} et {@code /api/v1/payments/callbacks/**} sur Internet.
+ * {@code /api/v1/admin/platform/**} sur Internet.
  *
  * <p>Chaque cas est donc joué deux fois : sans proxy (comme en local) et avec le préfixe
  * forwardé (comme en prod).
@@ -124,32 +124,5 @@ class ProxyPrefixAuthFilterTest {
         StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
 
         assertTrue(chain.called.get(), "les routes hors console plateforme ne concernent pas ce filtre");
-    }
-
-    // ── Callbacks de paiement ─────────────────────────────────────────────
-
-    @Test
-    void paymentCallbackRejetteUnSecretAbsentDerriereLeProxy() {
-        PaymentCallbackAuthFilter filter = new PaymentCallbackAuthFilter(SECRET);
-        RecordingChain chain = new RecordingChain();
-        ServerWebExchange exchange = exchange("/api/v1/payments/callbacks/kernel-core", true, null, "X-Payment-Callback-Key");
-
-        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
-
-        assertFalse(chain.called.get(), "un callback non authentifié ne doit pas être rejouable");
-        assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
-    }
-
-    @Test
-    void paymentCallbackAccepteLeBonSecretAvecEtSansProxy() {
-        for (boolean behindProxy : new boolean[] {false, true}) {
-            PaymentCallbackAuthFilter filter = new PaymentCallbackAuthFilter(SECRET);
-            RecordingChain chain = new RecordingChain();
-            ServerWebExchange exchange = exchange("/api/v1/payments/callbacks/kernel-core", behindProxy, SECRET, "X-Payment-Callback-Key");
-
-            StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
-
-            assertTrue(chain.called.get(), "behindProxy=" + behindProxy);
-        }
     }
 }

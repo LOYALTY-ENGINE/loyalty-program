@@ -5,26 +5,26 @@ import com.yowyob.loyalty.domain.wallet.model.PaymentOrder;
 import com.yowyob.loyalty.domain.wallet.model.PaymentOrderRequest;
 import com.yowyob.loyalty.domain.wallet.model.PaymentStatus;
 import com.yowyob.loyalty.domain.wallet.port.out.PaymentGatewayPort;
-import jakarta.annotation.PostConstruct;
+import com.yowyob.loyalty.shared.exception.PaymentGatewayException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
-import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Passerelle de paiement en mémoire, active tant que
- * {@code app.kernel-core.payments.enabled} est faux.
+ * Passerelle de paiement active tant que {@code app.kernel-core.payments.enabled} est faux.
  *
- * <p>Un ordre est ouvert en PENDING puis passe à COMPLETED au premier
- * {@code refresh} — de quoi dérouler le parcours de recharge en local sans Kernel Core.
- * Aucun encaissement réel n'a lieu.
+ * <p>En dev et en test, elle simule un paiement accepté dès la première relecture, sans page de
+ * paiement. Ailleurs, elle refuse la recharge : la simuler créditerait le wallet sans encaissement.
  */
 @Component
 @ConditionalOnProperty(prefix = "app.kernel-core.payments", name = "enabled",
@@ -33,57 +33,33 @@ public class PaymentGatewayStub implements PaymentGatewayPort {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentGatewayStub.class);
 
-    private final Map<String, PaymentOrder> orders = new ConcurrentHashMap<>();
+    private final Map<String, PaymentOrder> paidOnNextRead = new ConcurrentHashMap<>();
+    private final boolean simulate;
 
-    @PostConstruct
-    void warn() {
-        log.warn("PaymentGatewayStub actif : les recharges de wallet ne sont PAS encaissées. "
-                + "Activer app.kernel-core.payments.enabled pour utiliser Kernel Core.");
+    public PaymentGatewayStub(Environment environment) {
+        this.simulate = environment.acceptsProfiles(Profiles.of("dev", "test"));
+        log.warn(simulate
+                ? "Recharges de wallet SIMULÉES : aucun encaissement (KERNEL_PAYMENTS_ENABLED=false)."
+                : "Recharges de wallet refusées : paiement non activé (KERNEL_PAYMENTS_ENABLED=false).");
     }
 
     @Override
     public Mono<PaymentOrder> initiate(PaymentOrderRequest request) {
-        String id = UUID.randomUUID().toString();
-        Instant now = Instant.now();
-        PaymentOrder order = new PaymentOrder(
-                id,
-                "PENDING",
-                PaymentStatus.PENDING,
-                request.provider(),
-                request.method().name(),
-                "STUB-" + id.substring(0, 8),
-                "https://stub.local/pay/" + id,
-                request.amount(),
-                request.currency(),
-                now,
-                now);
-        orders.put(id, order);
-        return Mono.just(order);
-    }
-
-    @Override
-    public Mono<PaymentOrder> refresh(TenantId tenantId, String orderId) {
-        PaymentOrder existing = orders.get(orderId);
-        if (existing == null) {
-            return Mono.empty();
+        if (!simulate) {
+            return Mono.error(new PaymentGatewayException("La recharge en ligne n'est pas encore activée"));
         }
-        PaymentOrder completed = new PaymentOrder(
-                existing.id(), "SUCCESS", PaymentStatus.COMPLETED, existing.provider(), existing.method(),
-                existing.providerReference(), existing.redirectUrl(), existing.amount(), existing.currency(),
-                existing.createdAt(), Instant.now());
-        orders.put(orderId, completed);
-        return Mono.just(completed);
+        String id = UUID.randomUUID().toString();
+        paidOnNextRead.put(id, order(id, "PAID", PaymentStatus.COMPLETED, request));
+        return Mono.just(order(id, "OPEN", PaymentStatus.PENDING, request));
     }
 
     @Override
     public Mono<PaymentOrder> fetch(TenantId tenantId, String orderId) {
-        return Mono.justOrEmpty(orders.get(orderId));
+        return Mono.justOrEmpty(paidOnNextRead.get(orderId));
     }
 
-    /** Exposé pour les tests : montant total ouvert par le stub. */
-    public BigDecimal totalInitiated() {
-        return orders.values().stream()
-                .map(PaymentOrder::amount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    private static PaymentOrder order(String id, String rawStatus, PaymentStatus status, PaymentOrderRequest request) {
+        return new PaymentOrder(id, rawStatus, status, request.reference(), request.tenantId().value(), null,
+                request.amount(), request.currency(), Instant.now().plus(Duration.ofMinutes(30)));
     }
 }

@@ -113,8 +113,7 @@ public class KernelCoreConfig {
     @ConditionalOnProperty(prefix = "app.kernel-core.payments", name = "enabled", havingValue = "true")
     public PaymentGatewayPort kernelCorePaymentGatewayAdapter(
             @Qualifier("kernelCoreWebClient") WebClient kernelCoreWebClient,
-            KernelCoreTokenService kernelCoreTokenService,
             KernelCoreProperties properties) {
-        return new KernelCorePaymentGatewayAdapter(kernelCoreWebClient, kernelCoreTokenService, properties);
+        return new KernelCorePaymentGatewayAdapter(kernelCoreWebClient, properties);
     }
 }

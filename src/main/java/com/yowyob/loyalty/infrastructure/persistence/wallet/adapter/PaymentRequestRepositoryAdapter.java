@@ -1,13 +1,18 @@
 package com.yowyob.loyalty.infrastructure.persistence.wallet.adapter;
 
+import com.yowyob.loyalty.domain.wallet.model.PaymentDirection;
 import com.yowyob.loyalty.domain.wallet.model.PaymentRequest;
+import com.yowyob.loyalty.domain.wallet.model.PaymentStatus;
 import com.yowyob.loyalty.domain.wallet.port.out.PaymentRequestRepository;
 import com.yowyob.loyalty.infrastructure.persistence.wallet.mapper.PaymentRequestMapper;
 import com.yowyob.loyalty.infrastructure.persistence.wallet.repository.PaymentRequestR2dbcRepository;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -41,6 +46,15 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
     @Override
     public Mono<PaymentRequest> findByExternalRef(String externalRef) {
         return repository.findByExternalRef(externalRef).map(mapper::toDomain);
+    }
+
+    @Override
+    public Flux<PaymentRequest> findUnsettledTopUps(Instant expiredAfter, Instant expiredBefore) {
+        return repository.findByDirectionAndStatusInAndExpiresAtBetween(
+                        PaymentDirection.INBOUND.name(),
+                        List.of(PaymentStatus.INITIATED.name(), PaymentStatus.PENDING.name()),
+                        expiredAfter, expiredBefore)
+                .map(mapper::toDomain);
     }
 
     @Override

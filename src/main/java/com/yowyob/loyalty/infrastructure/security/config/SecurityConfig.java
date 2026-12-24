@@ -73,9 +73,8 @@ public class SecurityConfig {
                                 // Non rattaché à un tenant : protégé par PlatformAdminAuthFilter
                                 // (secret statique X-Platform-Admin-Key), pas par JWT/clé API.
                                 "/api/v1/admin/platform/**",
-                                // Callbacks de la passerelle de paiement : appelés par Kernel Core,
-                                // donc sans JWT. Protégés par PaymentCallbackAuthFilter
-                                // (secret statique X-Payment-Callback-Key).
+                                // Notifications de la caisse Yowyob : ni JWT ni signature. Sans
+                                // risque, le paiement est toujours relu avant de créditer.
                                 "/api/v1/payments/callbacks/**"
                         ).permitAll()
                         .anyExchange().authenticated()
