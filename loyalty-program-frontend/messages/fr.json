@@ -27,6 +27,12 @@
     "callbackFailed": "La connexion n'a pas pu être finalisée. Recommencez.",
     "callbackRetry": "Recommencer la connexion"
   },
+  "ContextSwitcher": {
+    "change": "Changer d'organisation",
+    "wholeOrganization": "Toute l'organisation",
+    "notEligible": "Cette organisation n'ouvre pas Loyalty.",
+    "failed": "Le changement d'organisation a échoué. Réessayez."
+  },
   "Navigation": {
     "overview": "Vue d'ensemble",
     "rulesConfig": "Config des Règles",

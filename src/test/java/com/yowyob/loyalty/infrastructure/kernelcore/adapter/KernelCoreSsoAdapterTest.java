@@ -49,7 +49,7 @@ class KernelCoreSsoAdapterTest {
         AtomicReference<String> contentType = new AtomicReference<>();
         KernelCoreSsoAdapter adapter = adapterAgainst(200, """
                 {"access_token":"jwt","token_type":"Bearer","expires_in":900,"refresh_token":"rt",
-                 "refresh_expires_in":1209600,"scope":"openid","tenant_id":"t-1","organization_id":"o-1","user_id":"u-1"}
+                 "refresh_expires_in":1209600,"scope":"openid","tenant_id":"t-1","organization_id":"o-1","agency_id":"a-1","user_id":"u-1"}
                 """, body, contentType);
 
         StepVerifier.create(adapter.exchangeCode("code-1", "http://localhost:3000/auth/callback", "verifier-1"))
@@ -60,6 +60,7 @@ class KernelCoreSsoAdapterTest {
                     assertEquals(1_209_600, tokens.refreshExpiresIn());
                     assertEquals("t-1", tokens.tenantId());
                     assertEquals("o-1", tokens.organizationId());
+                    assertEquals("a-1", tokens.agencyId());
                 })
                 .verifyComplete();
 

@@ -19,6 +19,15 @@ class SsoControllerTest {
     }
 
     @Test
+    void ignoresAMalformedContextIdentifier() {
+        String id = "7d68221a-1ac7-4b82-8a89-79d3e75424f4";
+        assertEquals(id, SsoController.uuidOrNull(id).toString());
+        assertNull(SsoController.uuidOrNull(null));
+        assertNull(SsoController.uuidOrNull("1-1-1-1-1"));
+        assertNull(SsoController.uuidOrNull(id + "&prompt=none"));
+    }
+
+    @Test
     void treatsAMissingOrMalformedCookieAsNoPendingLogin() {
         assertNull(SsoController.readPending(null));
         assertNull(SsoController.readPending(new HttpCookie(SsoController.PENDING_COOKIE, "")));

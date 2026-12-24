@@ -4,6 +4,6 @@ import { routing } from "./i18n/routing";
 export default createMiddleware(routing);
 
 export const config = {
-  // Match only internationalized pathnames, exclude /backend/* proxy paths
-  matcher: ['/', '/(fr|en)/:path*', '/((?!backend|_next|_vercel|.*\\..*).*)',],
+  // Match only internationalized pathnames, exclude /backend/* and /api/* proxy paths
+  matcher: ['/', '/(fr|en)/:path*', '/((?!backend|api/|_next|_vercel|.*\\..*).*)',],
 };

@@ -10,10 +10,17 @@ const nextConfig: NextConfig = {
     root: path.join(__dirname),
   },
   async rewrites() {
+    const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
     return [
       {
+        // Adresse conventionnelle des applications Yowyob : le lanceur des autres applications y
+        // envoie la personne avec ?organization_id=…&agency_id=…
+        source: "/api/auth/sso/start",
+        destination: `${api}/api/v1/auth/sso/start`,
+      },
+      {
         source: "/backend/:path*",
-        destination: `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081"}/:path*`,
+        destination: `${api}/:path*`,
       },
     ];
   },

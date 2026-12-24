@@ -14,6 +14,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -52,7 +54,7 @@ public class SsoServiceTest {
 
     @Test
     void buildsTheAuthorizeUrlOfTheContract() {
-        SsoService.LoginStart start = ssoService.start(null);
+        SsoService.LoginStart start = ssoService.start(null, null, null);
         UriComponents url = UriComponentsBuilder.fromUriString(start.authorizeUrl()).build();
 
         assertEquals("https", url.getScheme());
@@ -72,8 +74,8 @@ public class SsoServiceTest {
 
     @Test
     void verifierAndStateAreFreshAndWellFormed() {
-        SsoService.PendingLogin first = ssoService.start(null).pending();
-        SsoService.PendingLogin second = ssoService.start(null).pending();
+        SsoService.PendingLogin first = ssoService.start(null, null, null).pending();
+        SsoService.PendingLogin second = ssoService.start(null, null, null).pending();
 
         assertEquals(43, first.verifier().length());   // RFC 7636 §4.1 : 43 à 128 caractères
         assertTrue(first.verifier().matches("[A-Za-z0-9_-]+"));
@@ -84,10 +86,31 @@ public class SsoServiceTest {
 
     @Test
     void forwardsTheCreateAccountPrompt() {
-        String url = ssoService.start(SsoService.Prompt.CREATE).authorizeUrl();
+        String url = ssoService.start(SsoService.Prompt.CREATE, null, null).authorizeUrl();
         assertEquals("create", UriComponentsBuilder.fromUriString(url).build().getQueryParams().getFirst("prompt"));
         assertEquals(SsoService.Prompt.LOGIN, SsoService.Prompt.parse("login"));
         assertNull(SsoService.Prompt.parse("none"));
+    }
+
+    @Test
+    void forwardsTheRequestedOrganizationAndAgency() {
+        UUID organization = UUID.randomUUID();
+        UUID agency = UUID.randomUUID();
+
+        var query = UriComponentsBuilder.fromUriString(
+                ssoService.start(SsoService.Prompt.parse("select_account"), organization, agency).authorizeUrl())
+                .build().getQueryParams();
+
+        assertEquals("select_account", query.getFirst("prompt"));
+        assertEquals(organization.toString(), query.getFirst("organization_id"));
+        assertEquals(agency.toString(), query.getFirst("agency_id"));
+    }
+
+    @Test
+    void omitsTheContextWhenNoneIsRequested() {
+        String url = ssoService.start(null, null, null).authorizeUrl();
+        assertFalse(url.contains("organization_id"));
+        assertFalse(url.contains("agency_id"));
     }
 
     @Test
@@ -119,11 +142,11 @@ public class SsoServiceTest {
     void exchangesTheCodeWithTheVerifierAndOpensTheSession() {
         SsoService.PendingLogin pending = new SsoService.PendingLogin("state-1", "verifier-1");
         KernelOAuthTokenResponseDto tokens = new KernelOAuthTokenResponseDto("jwt", "Bearer", 900, "refresh",
-                1_209_600, "openid", "tenant-1", "org-1", "user-1");
+                1_209_600, "openid", "tenant-1", "org-1", "agency-1", "user-1");
         when(ssoAdapter.exchangeCode("code-1", REDIRECT, "verifier-1")).thenReturn(Mono.just(tokens));
-        AuthService.AuthResult opened = new AuthService.AuthResult("jwt", "org-1", null, null,
+        AuthService.AuthResult opened = new AuthService.AuthResult("jwt", "org-1", null, null, "agency-1",
                 new KernelSession("refresh", 900, 1_209_600, null));
-        when(authService.openSession("jwt", "org-1", new KernelSession("refresh", 900, 1_209_600, null)))
+        when(authService.openSession("jwt", "org-1", "agency-1", new KernelSession("refresh", 900, 1_209_600, null)))
                 .thenReturn(Mono.just(opened));
 
         StepVerifier.create(ssoService.complete("code-1", "state-1", pending))
@@ -146,7 +169,7 @@ public class SsoServiceTest {
         properties.getSso().setPortalUrl("");
 
         assertFalse(ssoService.isConfigured());
-        assertThrows(SsoUnavailableException.class, () -> ssoService.start(null));
+        assertThrows(SsoUnavailableException.class, () -> ssoService.start(null, null, null));
         StepVerifier.create(ssoService.complete("code", "state", new SsoService.PendingLogin("state", "v")))
                 .expectError(SsoUnavailableException.class)
                 .verify();

@@ -47,6 +47,7 @@ export default function SsoCallbackPage() {
           refreshToken: session.refreshToken,
           expiresInSeconds: session.expiresInSeconds,
           organizationId: session.organizationId,
+          agencyId: session.agencyId,
         });
         router.replace("/portal");
       })

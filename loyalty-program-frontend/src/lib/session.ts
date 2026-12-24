@@ -16,6 +16,7 @@ const TOKEN_KEY = "loyalty_jwt_token";
 const REFRESH_KEY = "loyalty_refresh_token";
 const EXPIRES_AT_KEY = "loyalty_token_expires_at";
 const ORG_KEY = "loyalty_organization_id";
+const AGENCY_KEY = "loyalty_agency_id";
 const API_KEY = "loyalty_dev_api_key";
 /** Marqueur "se souvenir de moi" : décide de localStorage vs sessionStorage. */
 const PERSIST_KEY = "loyalty_session_persistent";
@@ -32,6 +33,8 @@ export interface SessionTokens {
     /** Secondes de validité de l'access token, telles que renvoyées par KernelCore. */
     expiresInSeconds?: number;
     organizationId?: string;
+    /** Absente quand la session couvre toute l'organisation. */
+    agencyId?: string;
 }
 
 function hasWindow(): boolean {
@@ -97,6 +100,10 @@ export function getOrganizationId(): string | null {
     return read(ORG_KEY);
 }
 
+export function getAgencyId(): string | null {
+    return read(AGENCY_KEY);
+}
+
 export function getApiKey(): string | null {
     return read(API_KEY);
 }
@@ -124,6 +131,7 @@ export function saveSession(tokens: SessionTokens) {
     write(TOKEN_KEY, tokens.token);
     write(REFRESH_KEY, tokens.refreshToken ?? null);
     write(ORG_KEY, tokens.organizationId ?? null);
+    write(AGENCY_KEY, tokens.agencyId ?? null);
     write(
         EXPIRES_AT_KEY,
         tokens.expiresInSeconds ? String(Date.now() + tokens.expiresInSeconds * 1000) : null
@@ -131,7 +139,7 @@ export function saveSession(tokens: SessionTokens) {
 }
 
 export function clearSession() {
-    [TOKEN_KEY, REFRESH_KEY, EXPIRES_AT_KEY, ORG_KEY, API_KEY].forEach((key) => {
+    [TOKEN_KEY, REFRESH_KEY, EXPIRES_AT_KEY, ORG_KEY, AGENCY_KEY, API_KEY].forEach((key) => {
         try {
             sessionStorage.removeItem(key);
             localStorage.removeItem(key);
@@ -179,11 +187,15 @@ export function refreshSession(): Promise<string | null> {
                 expiresInSeconds?: number;
             };
             if (!data?.token) return null;
+            // La session a été remplacée pendant l'échange (changement d'organisation) : ces
+            // jetons portent l'ancienne organisation, ils ne doivent pas écraser les nouveaux.
+            if (getRefreshToken() !== refreshToken) return getAccessToken();
             saveSession({
                 token: data.token,
                 refreshToken: data.refreshToken ?? refreshToken,
                 expiresInSeconds: data.expiresInSeconds,
                 organizationId: getOrganizationId() ?? undefined,
+                agencyId: getAgencyId() ?? undefined,
             });
             return data.token;
         } catch {

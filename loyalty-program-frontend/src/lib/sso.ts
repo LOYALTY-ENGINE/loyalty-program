@@ -16,10 +16,20 @@ const SSO_BASE = "/backend/api/v1/auth/sso";
 
 /**
  * @param prompt "create" ouvre directement la création de compte ; "login" redemande la
- *               connexion même si une session Yowyob One ID est déjà ouverte.
+ *               connexion même si une session Yowyob One ID est déjà ouverte ;
+ *               "select_account" montre le choix de l'organisation et de l'agence.
+ * @param target organisation et agence à ouvrir directement, si la personne y a accès.
  */
-export function ssoLoginUrl(prompt?: "login" | "create"): string {
-    return prompt ? `${SSO_BASE}/start?prompt=${prompt}` : `${SSO_BASE}/start`;
+export function ssoLoginUrl(
+    prompt?: "login" | "create" | "select_account",
+    target?: { organizationId: string; agencyId?: string | null }
+): string {
+    const query = new URLSearchParams();
+    if (prompt) query.set("prompt", prompt);
+    if (target) query.set("organization_id", target.organizationId);
+    if (target?.agencyId) query.set("agency_id", target.agencyId);
+    const search = query.toString();
+    return search ? `${SSO_BASE}/start?${search}` : `${SSO_BASE}/start`;
 }
 
 /** Ferme la session Yowyob One ID, puis revient sur la page de connexion du portail. */

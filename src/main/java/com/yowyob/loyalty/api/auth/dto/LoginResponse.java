@@ -17,6 +17,7 @@ public record LoginResponse(
         String organizationId,
         String organizationCode,
         String organizationName,
+        String agencyId,
         String refreshToken,
         Integer expiresInSeconds,
         Integer refreshExpiresInSeconds,
@@ -24,6 +25,7 @@ public record LoginResponse(
 ) {
     public LoginResponse(AuthService.AuthResult result) {
         this(result.token(), result.organizationId(), result.organizationCode(), result.organizationName(),
+                result.agencyId(),
                 session(result).refreshToken(), session(result).expiresInSeconds(),
                 session(result).refreshExpiresInSeconds(), session(result).emailVerified());
     }

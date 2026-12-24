@@ -15,6 +15,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Connexion par Yowyob One ID : OAuth 2.0 code d'autorisation + PKCE (RFC 6749 §4.1,
@@ -37,11 +39,14 @@ public class SsoService {
         /** Redemander la connexion même si une session Yowyob One ID est ouverte. */
         LOGIN,
         /** Ouvrir directement la création de compte. */
-        CREATE;
+        CREATE,
+        /** Montrer le choix de l'organisation et de l'agence, même si la session en a déjà une. */
+        SELECT_ACCOUNT;
 
         public static Prompt parse(String value) {
             if ("login".equalsIgnoreCase(value)) return LOGIN;
             if ("create".equalsIgnoreCase(value)) return CREATE;
+            if ("select_account".equalsIgnoreCase(value)) return SELECT_ACCOUNT;
             return null;
         }
     }
@@ -70,8 +75,15 @@ public class SsoService {
         return sso.isConfigured();
     }
 
-    /** Étape 1 : boutons « Connexion » ({@code prompt} absent ou LOGIN) et « Créer un compte » (CREATE). */
-    public LoginStart start(Prompt prompt) {
+    /**
+     * Étape 1 : boutons « Connexion » ({@code prompt} absent ou LOGIN) et « Créer un compte » (CREATE),
+     * ou arrivée depuis une autre application Yowyob.
+     *
+     * @param organizationId organisation à ouvrir directement, ou {@code null}. Ce n'est qu'un souhait :
+     *                       le noyau refuse celle où la personne n'a pas de place.
+     * @param agencyId       agence à ouvrir dans cette organisation, ou {@code null}
+     */
+    public LoginStart start(Prompt prompt, UUID organizationId, UUID agencyId) {
         requireConfigured();
         String verifier = randomToken(32);   // 43 caractères, RFC 7636 §4.1
         String state = randomToken(24);
@@ -85,7 +97,13 @@ public class SsoService {
                 .queryParam("code_challenge_method", "S256")
                 .queryParam("scope", "openid");
         if (prompt != null) {
-            url.queryParam("prompt", prompt.name().toLowerCase());
+            url.queryParam("prompt", prompt.name().toLowerCase(Locale.ROOT));
+        }
+        if (organizationId != null) {
+            url.queryParam("organization_id", organizationId);
+        }
+        if (agencyId != null) {
+            url.queryParam("agency_id", agencyId);
         }
         return new LoginStart(url.encode().build().toUriString(), new PendingLogin(state, verifier));
     }
@@ -105,7 +123,7 @@ public class SsoService {
             return Mono.error(new SsoLoginFailedException("Retour de connexion invalide : recommencez. (invalid_state)"));
         }
         return ssoAdapter.exchangeCode(code, sso.getRedirectUri(), pending.verifier())
-                .flatMap(tokens -> authService.openSession(tokens.accessToken(), tokens.organizationId(),
+                .flatMap(tokens -> authService.openSession(tokens.accessToken(), tokens.organizationId(), tokens.agencyId(),
                         new KernelSession(tokens.refreshToken(), tokens.expiresIn(),
                                 tokens.refreshExpiresIn(), null)));
     }

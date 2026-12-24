@@ -1,4 +1,5 @@
 import { eventsApi, type IncomingEventRequest } from "@/lib/api";
+import { getOrganizationId } from "@/lib/session";
 
 const STORAGE_KEY = "loyalty_offline_event_queue";
 
@@ -7,6 +8,8 @@ export interface QueuedEvent {
   payload: IncomingEventRequest;
   idempotencyKey: string;
   queuedAt: string;
+  /** Organisation de la saisie : l'événement ne doit partir que vers elle. */
+  organizationId?: string;
 }
 
 function generateId() {
@@ -33,6 +36,7 @@ export function enqueue(payload: IncomingEventRequest, idempotencyKey?: string):
     payload,
     idempotencyKey: idempotencyKey || generateId(),
     queuedAt: new Date().toISOString(),
+    organizationId: getOrganizationId() ?? undefined,
   };
   saveQueue([...getQueue(), entry]);
   return entry;
@@ -52,6 +56,8 @@ export async function flushQueue(): Promise<{ synced: number; remaining: number 
   let synced = 0;
 
   for (const item of queue) {
+    // Saisi dans une autre organisation : il attend le retour sur celle-ci.
+    if (item.organizationId && item.organizationId !== getOrganizationId()) continue;
     try {
       await eventsApi.processEvent(item.payload, item.idempotencyKey);
       removeFromQueue(item.id);

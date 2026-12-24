@@ -21,6 +21,8 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Connexion du portail par Yowyob One ID (docs/SSO-CONTRAT.md).
@@ -36,6 +38,8 @@ public class SsoController {
 
     /** state et vérificateur PKCE du parcours en cours : HttpOnly, jamais lisibles par le JavaScript. */
     static final String PENDING_COOKIE = "loyalty_sso";
+    private static final Pattern UUID_FORMAT =
+            Pattern.compile("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
     private static final Duration PENDING_TTL = Duration.ofMinutes(10);
 
     private final SsoService ssoService;
@@ -46,13 +50,18 @@ public class SsoController {
 
     @GetMapping("/start")
     @Operation(summary = "Démarrer la connexion SSO", description = "Redirige vers Yowyob One ID. prompt=create "
-            + "ouvre la création de compte, prompt=login redemande la connexion. Dépose le cookie HttpOnly du parcours.")
-    public Mono<ResponseEntity<Void>> start(@RequestParam(required = false) String prompt) {
+            + "ouvre la création de compte, prompt=login redemande la connexion, prompt=select_account le choix de "
+            + "l'organisation. organization_id et agency_id ouvrent directement ce contexte s'il est permis. "
+            + "Dépose le cookie HttpOnly du parcours.")
+    public Mono<ResponseEntity<Void>> start(@RequestParam(required = false) String prompt,
+                                            @RequestParam(name = "organization_id", required = false) String organizationId,
+                                            @RequestParam(name = "agency_id", required = false) String agencyId) {
         if (!ssoService.isConfigured()) {
             // Redirection RELATIVE : elle se résout sur l'origine du front, derrière son proxy.
             return Mono.just(redirect("/login?error=sso-unavailable", null));
         }
-        SsoService.LoginStart start = ssoService.start(SsoService.Prompt.parse(prompt));
+        SsoService.LoginStart start = ssoService.start(SsoService.Prompt.parse(prompt),
+                uuidOrNull(organizationId), uuidOrNull(agencyId));
         SsoService.PendingLogin pending = start.pending();
         return Mono.just(redirect(start.authorizeUrl(),
                 pendingCookie(pending.state() + "." + pending.verifier(), PENDING_TTL)));
@@ -82,6 +91,17 @@ public class SsoController {
             return Mono.just(redirect("/login", null));
         }
         return Mono.just(redirect(ssoService.logoutUrl(), null));
+    }
+
+    /**
+     * Un identifiant mal formé est ignoré plutôt que refusé : l'appelant est un lien posé dans une
+     * autre application, la personne doit pouvoir se connecter quand même.
+     */
+    static UUID uuidOrNull(String value) {
+        if (value == null || !UUID_FORMAT.matcher(value).matches()) {
+            return null;
+        }
+        return UUID.fromString(value);
     }
 
     private static ResponseEntity<Void> redirect(String location, ResponseCookie cookie) {

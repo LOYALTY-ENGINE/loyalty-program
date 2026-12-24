@@ -3,6 +3,7 @@ package com.yowyob.loyalty.infrastructure.kernelcore.config;
 import com.yowyob.loyalty.domain.wallet.port.out.PaymentGatewayPort;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreActorAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreAuthAdapter;
+import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreContextAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreDeveloperInviteAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCorePaymentGatewayAdapter;
 import com.yowyob.loyalty.infrastructure.kernelcore.adapter.KernelCoreSsoAdapter;
@@ -90,6 +91,12 @@ public class KernelCoreConfig {
             KernelCoreProperties properties) {
         return new KernelCoreSsoAdapter(kernelCoreWebClient,
                 properties.getServiceClientId(), properties.getServiceClientSecret());
+    }
+
+    @Bean
+    public KernelCoreContextAdapter kernelCoreContextAdapter(
+            @Qualifier("kernelCoreWebClient") WebClient kernelCoreWebClient) {
+        return new KernelCoreContextAdapter(kernelCoreWebClient);
     }
 
     @Bean

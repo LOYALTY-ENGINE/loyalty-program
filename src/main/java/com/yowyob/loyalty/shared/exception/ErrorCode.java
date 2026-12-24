@@ -26,6 +26,7 @@ public enum ErrorCode {
     SESSION_EXPIRED(401),
     SSO_LOGIN_FAILED(400),
     SSO_UNAVAILABLE(503),
+    CONTEXT_NOT_AVAILABLE(403),
 
     // Module Rewards
     REWARD_NOT_FOUND(404),

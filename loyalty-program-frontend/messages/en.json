@@ -27,6 +27,12 @@
     "callbackFailed": "Your sign-in could not be completed. Please start again.",
     "callbackRetry": "Start sign-in again"
   },
+  "ContextSwitcher": {
+    "change": "Switch organization",
+    "wholeOrganization": "Whole organization",
+    "notEligible": "This organization does not have access to Loyalty.",
+    "failed": "Could not switch organization. Try again."
+  },
   "Navigation": {
     "overview": "Overview",
     "rulesConfig": "Rules Config",

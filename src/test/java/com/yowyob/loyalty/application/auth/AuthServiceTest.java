@@ -44,7 +44,7 @@ public class AuthServiceTest {
 
     @Test
     void keepsTheOrganizationChosenOnYowyobOneId() {
-        StepVerifier.create(authService.openSession("jwt-token", "org-choisie", SESSION))
+        StepVerifier.create(authService.openSession("jwt-token", "org-choisie", "agence-choisie", SESSION))
                 .assertNext(result -> {
                     assertEquals("jwt-token", result.token());
                     assertEquals("org-choisie", result.organizationId());
@@ -70,7 +70,7 @@ public class AuthServiceTest {
                 anyString(), Mockito.eq("Admin X"), Mockito.eq("Admin X")))
                 .thenReturn(Mono.just(createdOrg));
 
-        StepVerifier.create(authService.openSession("jwt-token", null, SESSION))
+        StepVerifier.create(authService.openSession("jwt-token", null, null, SESSION))
                 .assertNext(result -> {
                     assertEquals("jwt-token", result.token());
                     assertEquals(createdOrg.getId().toString(), result.organizationId());

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Terminal, Settings, LogOut, Code2, Cpu, Wallet, AppWindow, LayoutDashboard, Menu, X, Zap, Gift, Tag, Megaphone, CreditCard, WifiOff, Key, Webhook, BookOpen, UserPlus, Boxes, UserCog } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { ContextSwitcher } from "@/components/ContextSwitcher";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useAccess } from "@/hooks/useBackend";
@@ -187,6 +188,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 Hors ligne
               </span>
             )}
+            <ContextSwitcher />
             <LanguageSwitcher />
           </div>
         </header>

@@ -48,13 +48,14 @@ public class AuthService {
      * @param organizationId organisation choisie sur Yowyob One ID ; absente pour un compte
      *                       fraîchement inscrit, qui n'appartient encore à aucune organisation :
      *                       on lui en provisionne une, comme le faisait le premier login.
+     * @param agencyId       agence choisie, absente quand la session couvre toute l'organisation
      */
-    public Mono<AuthResult> openSession(String accessToken, String organizationId,
+    public Mono<AuthResult> openSession(String accessToken, String organizationId, String agencyId,
                                         KernelSession session) {
         if (organizationId == null || organizationId.isBlank()) {
             return provisionDefaultOrganization(accessToken, session);
         }
-        return Mono.just(new AuthResult(accessToken, organizationId, null, null, session));
+        return Mono.just(new AuthResult(accessToken, organizationId, null, null, agencyId, session));
     }
 
     /**
@@ -69,7 +70,7 @@ public class AuthService {
                     String name = actor.getName() != null && !actor.getName().isBlank() ? actor.getName() : code;
                     return kernelCoreTenantAdapter.createOrganization(accessToken, actor.getId(), code, name, name);
                 })
-                .map(org -> new AuthResult(accessToken, org.getId().toString(), org.getCode(), org.resolveName(), session));
+                .map(org -> new AuthResult(accessToken, org.getId().toString(), org.getCode(), org.resolveName(), null, session));
     }
 
     /**
@@ -77,7 +78,7 @@ public class AuthService {
      *                pour qu'il rafraîchisse avant expiration plutôt que sur un 401.
      */
     public record AuthResult(String token, String organizationId, String organizationCode, String organizationName,
-                             KernelSession session) {
+                             String agencyId, KernelSession session) {
     }
 
     // ── Cycle de vie des credentials ─────────────────────────────────────────────────

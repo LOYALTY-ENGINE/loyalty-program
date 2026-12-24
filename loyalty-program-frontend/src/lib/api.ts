@@ -767,11 +767,41 @@ export interface LoginResponse {
     organizationId: string;
     organizationCode?: string;
     organizationName?: string;
+    /** Absente quand la session couvre toute l'organisation. */
+    agencyId?: string;
     /** Jetons de session émis par KernelCore, à confier à session.ts (rotation à chaque refresh). */
     refreshToken?: string;
     expiresInSeconds?: number;
     refreshExpiresInSeconds?: number;
     emailVerified?: boolean;
+}
+
+/** Une organisation où la personne travaille. */
+export interface WorkContext {
+    /** Espace KernelCore de l'organisation, à renvoyer tel quel au changement. */
+    tenantId: string;
+    organizationId: string;
+    organizationCode?: string | null;
+    organizationName?: string | null;
+    /** La session peut couvrir toute l'organisation ; sinon, choisir l'une des agences. */
+    organizationWide: boolean;
+    agencies: { agencyId: string; code?: string | null; name?: string | null; headquarter: boolean }[];
+    /** L'organisation ouvre cette application ; sinon `reason` dit pourquoi. */
+    eligible: boolean;
+    reason?: string | null;
+    current: boolean;
+}
+
+export interface SwitchContextRequest {
+    tenantId: string;
+    organizationId: string;
+    agencyId?: string | null;
+}
+
+export interface SwitchContextResponse {
+    /** Le changement doit passer par Yowyob One ID ; `session` est alors absente. */
+    mfaRequired: boolean;
+    session?: LoginResponse;
 }
 
 /** Corps du renvoi de vérification d'email. */
@@ -832,6 +862,16 @@ export const authApi = {
 
     /** POST /api/v1/auth/logout — Révoque la session côté KernelCore (best-effort) */
     logout: (refreshToken?: string) => post<void>("/api/v1/auth/logout", { refreshToken }),
+};
+
+/** Hors de /api/v1/auth : ces appels profitent du rafraîchissement automatique du jeton. */
+export const workContextApi = {
+    /** GET /api/v1/session/contexts — Organisations et agences de la personne connectée */
+    list: () => get<WorkContext[]>("/api/v1/session/contexts"),
+
+    /** POST /api/v1/session/contexts/switch — Nouvelle session dans le contexte choisi */
+    switchTo: (data: SwitchContextRequest) =>
+        post<SwitchContextResponse>("/api/v1/session/contexts/switch", data),
 };
 
 // ─── API Accès (rôle de l'utilisateur courant) ────────────────────────────────
