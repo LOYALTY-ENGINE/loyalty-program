@@ -1,5 +1,7 @@
 package com.yowyob.loyalty.application.promo.handler;
 
+import com.yowyob.loyalty.application.plan.PlanLimitService;
+import com.yowyob.loyalty.domain.plan.model.PlanCounter;
 import com.yowyob.loyalty.domain.promo.model.PromoCampaign;
 import com.yowyob.loyalty.domain.promo.model.PromoScope;
 import com.yowyob.loyalty.domain.promo.port.in.GetPromoCampaignUseCase;
@@ -16,10 +18,13 @@ public class GetPromoCampaignHandler {
 
     private final GetPromoCampaignUseCase getUseCase;
     private final ManagePromoCampaignUseCase manageUseCase;
+    private final PlanLimitService planLimits;
 
-    public GetPromoCampaignHandler(GetPromoCampaignUseCase getUseCase, ManagePromoCampaignUseCase manageUseCase) {
+    public GetPromoCampaignHandler(GetPromoCampaignUseCase getUseCase, ManagePromoCampaignUseCase manageUseCase,
+                                   PlanLimitService planLimits) {
         this.getUseCase = getUseCase;
         this.manageUseCase = manageUseCase;
+        this.planLimits = planLimits;
     }
 
     public Mono<PromoCampaign> getById(TenantId tenantId, UUID campaignId) {
@@ -51,7 +56,7 @@ public class GetPromoCampaignHandler {
     }
 
     public Mono<PromoCampaign> activate(TenantId tenantId, UUID campaignId) {
-        return manageUseCase.activate(tenantId, campaignId);
+        return planLimits.guard(tenantId, PlanCounter.PROMOS, manageUseCase.activate(tenantId, campaignId));
     }
 
     public Mono<PromoCampaign> deactivate(TenantId tenantId, UUID campaignId) {

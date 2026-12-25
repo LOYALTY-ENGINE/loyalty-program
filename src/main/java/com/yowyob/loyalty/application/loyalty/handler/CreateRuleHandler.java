@@ -1,5 +1,7 @@
 package com.yowyob.loyalty.application.loyalty.handler;
 
+import com.yowyob.loyalty.application.plan.PlanLimitService;
+import com.yowyob.loyalty.domain.plan.model.PlanCounter;
 import com.yowyob.loyalty.domain.loyalty.model.rule.ConditionDefinition;
 import com.yowyob.loyalty.domain.loyalty.model.rule.EffectDefinition;
 import com.yowyob.loyalty.domain.loyalty.model.rule.Rule;
@@ -19,10 +21,13 @@ public class CreateRuleHandler {
 
     private final CreateRuleUseCase createRuleUseCase;
     private final RuleCachePort ruleCache;
+    private final PlanLimitService planLimits;
 
-    public CreateRuleHandler(CreateRuleUseCase createRuleUseCase, RuleCachePort ruleCache) {
+    public CreateRuleHandler(CreateRuleUseCase createRuleUseCase, RuleCachePort ruleCache,
+                             PlanLimitService planLimits) {
         this.createRuleUseCase = createRuleUseCase;
         this.ruleCache = ruleCache;
+        this.planLimits = planLimits;
     }
 
     public Mono<Rule> create(
@@ -36,13 +41,13 @@ public class CreateRuleHandler {
             Instant validUntil
     ) {
         return TenantContextHolder.getTenantId()
-                .flatMap(tenantId -> Mono.fromCallable(() -> {
+                .flatMap(tenantId -> planLimits.guard(tenantId, PlanCounter.RULES, Mono.fromCallable(() -> {
                     Rule rule = createRuleUseCase.createRule(
                             tenantId, name, description, trigger, conditions, effects,
                             priority, validFrom, validUntil
                     );
                     ruleCache.invalidateCache(tenantId);
                     return rule;
-                }).subscribeOn(Schedulers.boundedElastic()));
+                }).subscribeOn(Schedulers.boundedElastic())));
     }
 }

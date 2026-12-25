@@ -6,6 +6,7 @@ import {
   CheckCircle, Star, Zap, Users, BarChart3, Tag, Megaphone, XCircle
 } from "lucide-react";
 import { subscriptionApi, type SubscriptionPlanResponse, type TenantSubscriptionResponse, type InvoiceResponse } from "@/lib/api";
+import { UsagePanel } from "@/components/plan/UsagePanel";
 import { useSubscriptionPlans, useMySubscription, useMyInvoices } from "@/hooks/useBackend";
 
 function statusBadge(status: TenantSubscriptionResponse["status"]) {
@@ -214,6 +215,8 @@ export default function SubscriptionsPage() {
           </div>
         </div>
       )}
+
+      <UsagePanel />
 
       {/* Plans */}
       <div>

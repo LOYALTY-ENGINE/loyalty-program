@@ -139,6 +139,10 @@ app:
     # sur deux échouait en ReadTimeoutException remontée à l'utilisateur en « KernelCore
     # indisponible ». La marge doit rester large : c'est un appel serveur-à-serveur.
     read-timeout-ms: ${KERNEL_READ_TIMEOUT_MS:20000}
+    # Limites du plan lues sur GET /api/client-applications/me. A activer quand le noyau
+    # renverra le champ « plan » : d'ici la, la consommation est comptee mais rien n'est refuse.
+    plans:
+      enabled: ${KERNEL_PLANS_ENABLED:false}
     # Caisse Yowyob (POST /api/payments/checkout-sessions). Exige KERNEL_TENANT_ID.
     # Desactivee : recharges simulees en dev/test, refusees ailleurs.
     payments:

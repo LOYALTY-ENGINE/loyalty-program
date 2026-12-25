@@ -484,5 +484,23 @@
     "expired": "The payment window has expired. Start a new top-up.",
     "verify": "Check payment",
     "error": "The top-up failed. Please try again."
+  },
+  "Usage": {
+    "title": "Usage",
+    "until": "Current period ends {date}",
+    "error": "Usage is unavailable right now.",
+    "enabled": "On",
+    "disabled": "Off",
+    "notIncluded": "Not included in your plan",
+    "reachedBlock": "Limit reached: new additions are refused.",
+    "reachedWarn": "Limit reached: your events are still processed.",
+    "counters": {
+      "loyalty_members": "Programme members",
+      "loyalty_events_per_month": "Events processed this month",
+      "loyalty_rules": "Loyalty rules",
+      "loyalty_campaigns": "Running or scheduled campaigns",
+      "loyalty_promos": "Active promo offers",
+      "loyalty_referral": "Referral"
+    }
   }
 }

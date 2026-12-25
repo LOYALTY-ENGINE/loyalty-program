@@ -1,5 +1,6 @@
 package com.yowyob.loyalty.application.loyalty.handler;
 
+import com.yowyob.loyalty.application.plan.PlanLimitService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yowyob.loyalty.domain.loyalty.model.event.EventProcessingResult;
@@ -20,21 +21,23 @@ public class ProcessEventHandler {
     private final ProcessEventUseCase processEventUseCase;
     private final IdempotencyPort idempotencyPort;
     private final ObjectMapper objectMapper;
+    private final PlanLimitService planLimits;
 
     public ProcessEventHandler(
             ProcessEventUseCase processEventUseCase,
             IdempotencyPort idempotencyPort,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            PlanLimitService planLimits
     ) {
         this.processEventUseCase = processEventUseCase;
         this.idempotencyPort = idempotencyPort;
         this.objectMapper = objectMapper;
+        this.planLimits = planLimits;
     }
 
     public Mono<EventProcessingResult> handle(IncomingEvent event) {
         if (event.idempotencyKey() == null || event.idempotencyKey().isBlank()) {
-            return Mono.fromCallable(() -> processEventUseCase.processEvent(event))
-                    .subscribeOn(Schedulers.boundedElastic());
+            return process(event);
         }
 
         String tenantId = event.tenantId().value().toString();
@@ -46,12 +49,19 @@ public class ProcessEventHandler {
                         return idempotencyPort.getResult(key, tenantId)
                                 .flatMap(json -> Mono.fromCallable(() -> deserialize(json)));
                     }
-                    return Mono.fromCallable(() -> processEventUseCase.processEvent(event))
-                            .subscribeOn(Schedulers.boundedElastic())
+                    return process(event)
                             .flatMap(result -> idempotencyPort
                                     .registerIfAbsent(key, tenantId, IDEMPOTENCY_TTL, serialize(result))
                                     .thenReturn(result));
                 });
+    }
+
+    /** Un rejeu servi depuis le cache ne passe pas ici : il n'est donc pas compté deux fois. */
+    private Mono<EventProcessingResult> process(IncomingEvent event) {
+        Mono<EventProcessingResult> processing = Mono.fromCallable(() -> processEventUseCase.processEvent(event))
+                .subscribeOn(Schedulers.boundedElastic());
+        return planLimits.guardMember(event.tenantId(), event.memberId(), processing)
+                .flatMap(result -> planLimits.recordEvent(event.tenantId()).thenReturn(result));
     }
 
     private String serialize(EventProcessingResult result) {

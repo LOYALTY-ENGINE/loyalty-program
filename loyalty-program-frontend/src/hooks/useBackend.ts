@@ -16,6 +16,8 @@ import {
     promoApi,
     campaignApi,
     subscriptionApi,
+    usageApi,
+    type UsageResponse,
     apiKeyApi,
     accessApi,
     applicationApi,
@@ -201,6 +203,11 @@ export function useMySubscription(): UseQueryResult<TenantSubscriptionResponse> 
 /** Retourne les factures du tenant */
 export function useMyInvoices(): UseQueryResult<InvoiceResponse[]> {
     return useQuery(() => subscriptionApi.getMyInvoices());
+}
+
+/** Retourne la consommation de l'organisation et les limites de son plan */
+export function useUsage(): UseQueryResult<UsageResponse> {
+    return useQuery(() => usageApi.get());
 }
 
 // ─── Hooks Developer Portal ───────────────────────────────────────────────────
