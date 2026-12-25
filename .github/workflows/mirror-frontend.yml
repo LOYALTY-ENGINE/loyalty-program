@@ -13,6 +13,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # Sinon git utilise le jeton du workflow, limite a ce depot, au lieu de
+          # FRONTEND_MIRROR_TOKEN : le push est refuse (403, github-actions[bot]).
+          persist-credentials: false
 
       - name: Configure git identity
         run: |
